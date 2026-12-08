@@ -1,0 +1,28 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "share-otp"
+main = "src/index.ts"
+compatibility_date = "2024-10-04"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [
+  { pattern = "inbox.haqplus.com", custom_domain = true },
+]
+
+[assets]
+directory = "./web/dist"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+[vars]
+UseBark = "false"
+AI_BASE_URL = ""
+AI_API_KEY = ""
+AI_API_FORMAT = "openai"
+AI_MODEL = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "inbox_d1"
+database_id = "1c511b4c-a611-4713-a771-41e31b89585b"

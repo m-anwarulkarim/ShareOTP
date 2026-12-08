@@ -1,9 +1,6 @@
 name: Deploy Auth Inbox to Cloudflare Workers
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
