@@ -82,3 +82,9 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
 // 这些分类默认只有 admin 可见。grant.allow_sensitive = 1 才对 user 放行。
 // 'legacy' 是迁移前的历史数据, 一律按敏感处理。
 export const SENSITIVE_CATEGORIES = ["password_reset", "account_security", "legacy"];
+
+export const CODE_TYPES = ["otp", "link", "both", "none"] as const;
+export type CodeType = (typeof CODE_TYPES)[number];
+
+export const CONTENT_MODES = ["otp_only", "link_only", "otp_and_link", "all"] as const;
+export type ContentMode = (typeof CONTENT_MODES)[number];

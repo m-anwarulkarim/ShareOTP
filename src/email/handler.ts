@@ -1,6 +1,7 @@
-import type { Env } from "../types";
+import type { CodeType, Env, MailCategory } from "../types";
 import { extractMailInfo } from "../services/classify";
 import { decodeMimeHeader, isPromotionalEmail } from "../services/mime";
+import { detectCodeType, extractPreviewText, extractWithRegex } from "../services/regexExtract";
 import { RPCEmailMessage } from "./rpcEmail";
 
 /*
@@ -89,37 +90,59 @@ export async function runExtraction(
   };
 
   try {
-    const errors: string[] = [];
-    const extracted = await extractMailInfo(env, input.rawEmail, errors);
+    const hasAiConfig = Boolean(env.AI_API_KEY?.trim() && env.AI_BASE_URL?.trim() && env.AI_MODEL?.trim());
+    let title: string | null = null;
+    let code: string | null = null;
+    let topic: string | null = null;
+    let category: MailCategory = "other";
+    let codeType: CodeType = "none";
+    const messagePreview = extractPreviewText(input.rawEmail);
 
-    if (!extracted) {
-      console.error("Failed to extract data from AI response after retries.");
-      return finish({
-        status: "ai_failed",
-        detail: errors.length > 0 ? errors.join("\n") : "AI returned no usable response",
-      });
+    if (hasAiConfig) {
+      const errors: string[] = [];
+      const extracted = await extractMailInfo(env, input.rawEmail, errors);
+      if (extracted && extracted.codeExist === 1 && extracted.code) {
+        title = extracted.title ?? null;
+        code = extracted.code;
+        topic = extracted.topic ?? null;
+        category = extracted.category ?? "other";
+        codeType = detectCodeType(extracted.code);
+      }
     }
 
-    if (extracted.codeExist !== 1) {
-      console.log("No code found in this email, skipping.");
-      return finish({ status: "no_code", detail: null });
+    // Free No-AI mode or AI fallback: extract OTP/link via Regex and keep all non-promotional notifications
+    if (!title) {
+      const fallback = extractWithRegex(input.rawEmail, input.fromAddr);
+      title = fallback.title;
+      code = fallback.code;
+      topic = fallback.topic;
+      category = fallback.category;
+      codeType = fallback.codeType;
     }
-
-    const { title, code, topic, category } = extracted;
 
     const insert = await env.DB.prepare(
-      `INSERT INTO code_mails (from_addr, from_org, to_addr, code, topic, category, message_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO code_mails (from_addr, from_org, to_addr, code, code_type, topic, category, message_preview, message_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(input.fromAddr, title, input.toAddr, code, topic, category, input.messageId)
+      .bind(
+        input.fromAddr,
+        title,
+        input.toAddr,
+        code,
+        codeType,
+        topic,
+        category,
+        messagePreview,
+        input.messageId,
+      )
       .run();
 
     if (!insert.success) {
       return finish({ status: "error", detail: SAVE_FAILED_DETAIL });
     }
 
-    if (options.bark) {
-      await pushBark(env, title!, code!);
+    if (options.bark && title && code) {
+      await pushBark(env, title, code);
     }
 
     return finish({
@@ -128,7 +151,7 @@ export async function runExtraction(
       codeMailId: Number(insert.meta.last_row_id),
     });
   } catch (e) {
-    console.error("Error calling AI or saving to database:", e);
+    console.error("Error extracting or saving to database:", e);
     return finish({ status: "error", detail: e instanceof Error ? e.message : String(e) });
   }
 }

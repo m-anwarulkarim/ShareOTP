@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Copy, Inbox, RefreshCw, Search } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, Inbox, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { getJson, type MailDetail, type MailListResponse, type User } from '@/api';
 import { CategoryBadge } from '@/components/CategoryBadge';
@@ -56,10 +56,33 @@ function ExtractedPanel({ detail }: { detail: MailDetail }): JSX.Element {
 				{parsedCode.code ? <span className="font-mono font-semibold text-primary">{parsedCode.code}</span> : '-'}
 				{parsedCode.code ? <CopyChip value={parsedCode.code} label="Code" /> : null}
 			</div>
-			<div className="flex items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<span className="text-muted-foreground">Link:</span>
-				{parsedCode.link ? <CopyChip value={parsedCode.link} label="Link" /> : '-'}
+				{parsedCode.link ? (
+					<>
+						<CopyChip value={parsedCode.link} label="Link" />
+						<a
+							href={parsedCode.link}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex h-7 items-center gap-1.5 rounded-md border border-input px-2.5 text-xs text-primary transition-colors hover:bg-accent"
+						>
+							<ExternalLink className="h-3 w-3" />
+							Open link
+						</a>
+					</>
+				) : (
+					'-'
+				)}
 			</div>
+			{detail.messagePreview ? (
+				<div className="space-y-1.5 pt-2">
+					<div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Message</div>
+					<pre className="max-h-[280px] overflow-auto whitespace-pre-wrap rounded-md border border-border/80 bg-[#0a0a0a] p-3 font-sans text-xs leading-5 text-slate-300">
+						{detail.messagePreview}
+					</pre>
+				</div>
+			) : null}
 		</div>
 	);
 }
@@ -364,9 +387,11 @@ export function InboxPage({ user }: { user: User }): JSX.Element {
 						) : (
 							<>
 								<ExtractedPanel detail={detail} />
-								<p className="mt-3 text-xs text-muted-foreground">
-									You see the extracted fields. The original message is only visible to admins.
-								</p>
+								{!detail.messagePreview ? (
+									<p className="mt-3 text-xs text-muted-foreground">
+										You see the extracted fields. The full message text is hidden by your admin.
+									</p>
+								) : null}
 							</>
 						)}
 					</>

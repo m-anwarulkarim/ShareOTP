@@ -4,6 +4,9 @@ export interface User {
 	role: 'admin' | 'user';
 }
 
+export type CodeType = 'otp' | 'link' | 'both' | 'none';
+export type ContentMode = 'otp_only' | 'link_only' | 'otp_and_link' | 'all';
+
 export interface MailListItem {
 	id: number;
 	messageId: string | null;
@@ -12,7 +15,9 @@ export interface MailListItem {
 	toAddr: string | null;
 	topic: string | null;
 	code: string | null;
+	codeType?: CodeType;
 	category: string;
+	messagePreview?: string | null;
 	createdAt: string | null;
 	subject: string | null;
 }
@@ -84,8 +89,19 @@ export interface GrantItem {
 	addressPattern: string;
 	allowedCategories: string; // JSON string from backend
 	allowSensitive: number;
+	contentMode?: ContentMode;
+	showBody?: number;
 	createdAt: string | null;
 }
+
+export const CONTENT_MODES: readonly ContentMode[] = ['otp_only', 'link_only', 'otp_and_link', 'all'];
+
+export const CONTENT_MODE_LABELS: Record<ContentMode, string> = {
+	otp_only: 'OTP Only',
+	link_only: 'Link Only',
+	otp_and_link: 'OTP & Link',
+	all: 'All Messages',
+};
 
 export interface UserItem {
 	id: number;

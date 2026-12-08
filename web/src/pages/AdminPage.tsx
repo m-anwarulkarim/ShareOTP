@@ -4,10 +4,13 @@ import { toast } from 'sonner';
 import {
 	CATEGORIES,
 	CATEGORY_LABELS,
+	CONTENT_MODES,
+	CONTENT_MODE_LABELS,
 	SENSITIVE_CATEGORIES,
 	deleteJson,
 	getJson,
 	postJson,
+	type ContentMode,
 	type GrantItem,
 	type User,
 	type UserItem,
@@ -41,6 +44,8 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 	const [grantUserId, setGrantUserId] = useState<number | ''>('');
 	const [grantPattern, setGrantPattern] = useState('');
 	const [grantCategories, setGrantCategories] = useState<string[]>(['login_code', 'registration']);
+	const [grantContentMode, setGrantContentMode] = useState<ContentMode>('otp_and_link');
+	const [grantShowBody, setGrantShowBody] = useState(false);
 	const [grantSensitive, setGrantSensitive] = useState(false);
 
 	const refresh = (): void => {
@@ -98,11 +103,15 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 			userId: grantUserId,
 			addressPattern: grantPattern.trim(),
 			allowedCategories: grantCategories,
+			contentMode: grantContentMode,
+			showBody: grantShowBody,
 			allowSensitive: grantSensitive,
 		})
 			.then(() => {
 				toast.success('Grant created');
 				setGrantPattern('');
+				setGrantContentMode('otp_and_link');
+				setGrantShowBody(false);
 				setGrantSensitive(false);
 				refresh();
 			})
@@ -286,6 +295,37 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 						</div>
 					</div>
 
+					<div className="space-y-1.5">
+						<Label>Delivery content</Label>
+						<div className="flex flex-wrap gap-2">
+							{CONTENT_MODES.map((mode) => (
+								<button
+									key={mode}
+									type="button"
+									onClick={() => setGrantContentMode(mode)}
+									className={cn(
+										'rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors',
+										grantContentMode === mode
+											? 'border-primary/50 bg-primary/10 text-primary'
+											: 'border-border text-muted-foreground hover:bg-accent',
+									)}
+								>
+									{CONTENT_MODE_LABELS[mode]}
+								</button>
+							))}
+						</div>
+					</div>
+
+					<label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-[#0d0d0d] p-2.5 text-xs text-slate-300">
+						<input
+							type="checkbox"
+							className="h-4 w-4 accent-primary"
+							checked={grantShowBody}
+							onChange={(event) => setGrantShowBody(event.target.checked)}
+						/>
+						<span>Allow customer to read message text (off = extracted code/link only)</span>
+					</label>
+
 					{hasSensitiveSelected ? (
 						<label className="flex cursor-pointer items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-200">
 							<input
@@ -337,6 +377,16 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 												{parseCategories(grant.allowedCategories).map((category) => (
 													<CategoryBadge key={category} category={category} />
 												))}
+												{grant.contentMode ? (
+													<span className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+														{CONTENT_MODE_LABELS[grant.contentMode] ?? grant.contentMode}
+													</span>
+												) : null}
+												{grant.showBody ? (
+													<span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
+														message visible
+													</span>
+												) : null}
 												{grant.allowSensitive ? (
 													<span className="rounded-md border border-red-500/40 px-2 py-0.5 font-mono text-[11px] text-red-300">
 														sensitive allowed

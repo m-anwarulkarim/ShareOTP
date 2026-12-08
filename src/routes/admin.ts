@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../types";
-import { MAIL_CATEGORIES } from "../types";
+import type { AppEnv, ContentMode } from "../types";
+import { CONTENT_MODES, MAIL_CATEGORIES } from "../types";
 import { hashPassword } from "../services/auth";
 import rawMailRoutes from "./rawMails";
 
@@ -54,6 +54,7 @@ admin.get("/grants", async (c) => {
     ? c.env.DB.prepare(
         `SELECT g.id, g.user_id AS userId, u.username, g.address_pattern AS addressPattern,
                 g.allowed_categories AS allowedCategories, g.allow_sensitive AS allowSensitive,
+                g.content_mode AS contentMode, g.show_body AS showBody,
                 g.created_at AS createdAt
          FROM grants g JOIN users u ON u.id = g.user_id
          WHERE g.user_id = ? ORDER BY g.id`,
@@ -61,6 +62,7 @@ admin.get("/grants", async (c) => {
     : c.env.DB.prepare(
         `SELECT g.id, g.user_id AS userId, u.username, g.address_pattern AS addressPattern,
                 g.allowed_categories AS allowedCategories, g.allow_sensitive AS allowSensitive,
+                g.content_mode AS contentMode, g.show_body AS showBody,
                 g.created_at AS createdAt
          FROM grants g JOIN users u ON u.id = g.user_id ORDER BY g.id`,
       );
@@ -75,6 +77,8 @@ admin.post("/grants", async (c) => {
       addressPattern?: string;
       allowedCategories?: string[];
       allowSensitive?: boolean;
+      contentMode?: string;
+      showBody?: boolean;
     }>()
     .catch(() => null);
 
@@ -90,15 +94,22 @@ admin.post("/grants", async (c) => {
     return c.json({ error: `Unknown categories: ${invalid.join(", ")}` }, 400);
   }
 
+  const contentMode: ContentMode =
+    body.contentMode && (CONTENT_MODES as readonly string[]).includes(body.contentMode)
+      ? (body.contentMode as ContentMode)
+      : "otp_and_link";
+
   const result = await c.env.DB.prepare(
-    `INSERT INTO grants (user_id, address_pattern, allowed_categories, allow_sensitive)
-     VALUES (?, ?, ?, ?)`,
+    `INSERT INTO grants (user_id, address_pattern, allowed_categories, allow_sensitive, content_mode, show_body)
+     VALUES (?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       body.userId,
       body.addressPattern,
       JSON.stringify(body.allowedCategories),
       body.allowSensitive ? 1 : 0,
+      contentMode,
+      body.showBody ? 1 : 0,
     )
     .run();
 
