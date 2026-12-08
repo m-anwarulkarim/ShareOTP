@@ -6,6 +6,19 @@ import { generateApiKey, sha256Hex } from "../services/auth";
 // key 继承该用户的角色和 grants, 所以 user 的 key 永远看不到 admin 数据。
 const keys = new Hono<AppEnv>();
 
+keys.use("*", async (c, next) => {
+  const user = c.get("user");
+  if (user.role !== "admin") {
+    const row = await c.env.DB.prepare("SELECT allow_api_keys FROM users WHERE id = ? LIMIT 1")
+      .bind(user.id)
+      .first<{ allow_api_keys: number }>();
+    if (!row?.allow_api_keys) {
+      return c.json({ error: "API keys are disabled for your account" }, 403);
+    }
+  }
+  await next();
+});
+
 keys.get("/", async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT id, name, created_at AS createdAt, last_used_at AS lastUsedAt

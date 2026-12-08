@@ -2,6 +2,7 @@ export interface User {
 	id: number;
 	username: string;
 	role: 'admin' | 'user';
+	allowApiKeys?: boolean;
 }
 
 export type CodeType = 'otp' | 'link' | 'both' | 'none';
@@ -107,6 +108,7 @@ export interface UserItem {
 	id: number;
 	username: string;
 	role: 'admin' | 'user';
+	allowApiKeys?: number;
 	createdAt: string | null;
 }
 
@@ -170,6 +172,10 @@ export function getJson<T>(url: string): Promise<T> {
 
 export function postJson<T>(url: string, body?: unknown): Promise<T> {
 	return request<T>(url, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+export function patchJson<T>(url: string, body?: unknown): Promise<T> {
+	return request<T>(url, { method: 'PATCH', body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
 export function deleteJson<T>(url: string): Promise<T> {

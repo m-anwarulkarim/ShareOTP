@@ -40,10 +40,16 @@ auth.post("/login", async (c) => {
   }
 
   const row = await c.env.DB.prepare(
-    "SELECT id, username, password_hash, role FROM users WHERE username = ? LIMIT 1",
+    "SELECT id, username, password_hash, role, allow_api_keys FROM users WHERE username = ? LIMIT 1",
   )
     .bind(body.username)
-    .first<{ id: number; username: string; password_hash: string; role: "admin" | "user" }>();
+    .first<{
+      id: number;
+      username: string;
+      password_hash: string;
+      role: "admin" | "user";
+      allow_api_keys: number;
+    }>();
 
   // 用户不存在也走一次哈希, 避免时间侧信道暴露用户名是否存在
   const ok = row
@@ -65,7 +71,12 @@ auth.post("/login", async (c) => {
     maxAge: 60 * 60 * 24 * 7,
   });
 
-  return c.json({ user });
+  return c.json({
+    user: {
+      ...user,
+      allowApiKeys: row.role === "admin" || Boolean(row.allow_api_keys),
+    },
+  });
 });
 
 auth.post("/logout", (c) => {
@@ -73,8 +84,17 @@ auth.post("/logout", (c) => {
   return c.json({ ok: true });
 });
 
-auth.get("/me", sessionAuth, (c) => {
-  return c.json({ user: c.get("user") });
+auth.get("/me", sessionAuth, async (c) => {
+  const user = c.get("user");
+  const row = await c.env.DB.prepare("SELECT allow_api_keys FROM users WHERE id = ? LIMIT 1")
+    .bind(user.id)
+    .first<{ allow_api_keys: number }>();
+  return c.json({
+    user: {
+      ...user,
+      allowApiKeys: user.role === "admin" || Boolean(row?.allow_api_keys),
+    },
+  });
 });
 
 export default auth;

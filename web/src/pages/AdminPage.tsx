@@ -9,6 +9,7 @@ import {
 	SENSITIVE_CATEGORIES,
 	deleteJson,
 	getJson,
+	patchJson,
 	postJson,
 	type ContentMode,
 	type GrantItem,
@@ -39,6 +40,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 	const [newUsername, setNewUsername] = useState('');
 	const [newPassword, setNewPassword] = useState('');
 	const [newRole, setNewRole] = useState<'user' | 'admin'>('user');
+	const [newAllowApiKeys, setNewAllowApiKeys] = useState(false);
 
 	// New grant form
 	const [grantUserId, setGrantUserId] = useState<number | ''>('');
@@ -67,15 +69,31 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 			toast.error('Username and a password of at least 8 characters are required');
 			return;
 		}
-		postJson('/api/admin/users', { username: newUsername, password: newPassword, role: newRole })
+		postJson('/api/admin/users', {
+			username: newUsername,
+			password: newPassword,
+			role: newRole,
+			allowApiKeys: newRole === 'admin' ? true : newAllowApiKeys,
+		})
 			.then(() => {
 				toast.success(`User ${newUsername} created`);
 				setNewUsername('');
 				setNewPassword('');
 				setNewRole('user');
+				setNewAllowApiKeys(false);
 				refresh();
 			})
 			.catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Unable to create user'));
+	};
+
+	const toggleUserApiKeys = (target: UserItem): void => {
+		const next = !target.allowApiKeys;
+		patchJson(`/api/admin/users/${target.id}`, { allowApiKeys: next })
+			.then(() => {
+				toast.success(`API Keys ${next ? 'enabled' : 'disabled'} for ${target.username}`);
+				refresh();
+			})
+			.catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Unable to update user'));
 	};
 
 	const deleteUser = (target: UserItem): void => {
@@ -158,6 +176,18 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 							/>
 						</div>
 					</div>
+					{newRole === 'user' ? (
+						<label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-[#0d0d0d] p-2.5 text-xs text-slate-300">
+							<input
+								type="checkbox"
+								className="h-4 w-4 accent-primary"
+								checked={newAllowApiKeys}
+								onChange={(event) => setNewAllowApiKeys(event.target.checked)}
+							/>
+							<span>Allow API Keys (off by default — enable only if customer requests API access)</span>
+						</label>
+					) : null}
+
 					<div className="flex items-center justify-between gap-3">
 						<div className="flex gap-2">
 							{(['user', 'admin'] as const).map((role) => (
@@ -189,6 +219,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 							<tr>
 								<th className="px-3 py-3">User</th>
 								<th className="px-3 py-3">Role</th>
+								<th className="px-3 py-3">API Keys</th>
 								<th className="px-3 py-3" />
 							</tr>
 						</thead>
@@ -210,6 +241,24 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 										>
 											{item.role}
 										</span>
+									</td>
+									<td className="px-3 py-3">
+										{item.role === 'admin' ? (
+											<span className="font-mono text-[11px] text-muted-foreground">always</span>
+										) : (
+											<button
+												type="button"
+												onClick={() => toggleUserApiKeys(item)}
+												className={cn(
+													'rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors',
+													item.allowApiKeys
+														? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+														: 'border-border bg-secondary text-muted-foreground hover:bg-accent',
+												)}
+											>
+												{item.allowApiKeys ? 'Enabled' : 'Disabled'}
+											</button>
+										)}
 									</td>
 									<td className="px-3 py-3 text-right">
 										{item.id !== currentUser.id ? (

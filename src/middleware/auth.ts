@@ -45,6 +45,15 @@ export const apiKeyAuth = createMiddleware<AppEnv>(async (c, next) => {
   const user = await findUserByApiKey(c.env.DB, header.slice("Bearer ".length).trim());
   if (!user) return c.json({ error: "Invalid API key" }, 401);
 
+  if (user.role !== "admin") {
+    const row = await c.env.DB.prepare("SELECT allow_api_keys FROM users WHERE id = ? LIMIT 1")
+      .bind(user.id)
+      .first<{ allow_api_keys: number }>();
+    if (!row?.allow_api_keys) {
+      return c.json({ error: "API key access is disabled for this account" }, 403);
+    }
+  }
+
   c.set("user", user);
   await next();
 });

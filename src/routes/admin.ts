@@ -10,31 +10,47 @@ const admin = new Hono<AppEnv>();
 
 admin.get("/users", async (c) => {
   const { results } = await c.env.DB.prepare(
-    "SELECT id, username, role, created_at AS createdAt FROM users ORDER BY id",
+    "SELECT id, username, role, allow_api_keys AS allowApiKeys, created_at AS createdAt FROM users ORDER BY id",
   ).all();
   return c.json({ users: results ?? [] });
 });
 
 admin.post("/users", async (c) => {
   const body = await c.req
-    .json<{ username?: string; password?: string; role?: string }>()
+    .json<{ username?: string; password?: string; role?: string; allowApiKeys?: boolean }>()
     .catch(() => null);
   if (!body?.username || !body?.password || body.password.length < 8) {
     return c.json({ error: "username and password (min 8 chars) required" }, 400);
   }
   const role = body.role === "admin" ? "admin" : "user";
+  const allowApiKeys = role === "admin" || body.allowApiKeys ? 1 : 0;
 
   const passwordHash = await hashPassword(body.password);
   try {
     const result = await c.env.DB.prepare(
-      "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+      "INSERT INTO users (username, password_hash, role, allow_api_keys) VALUES (?, ?, ?, ?)",
     )
-      .bind(body.username, passwordHash, role)
+      .bind(body.username, passwordHash, role, allowApiKeys)
       .run();
-    return c.json({ id: result.meta.last_row_id, username: body.username, role }, 201);
+    return c.json(
+      { id: result.meta.last_row_id, username: body.username, role, allowApiKeys },
+      201,
+    );
   } catch {
     return c.json({ error: "Username already exists" }, 409);
   }
+});
+
+admin.patch("/users/:id{[0-9]+}", async (c) => {
+  const targetId = Number.parseInt(c.req.param("id"), 10);
+  const body = await c.req.json<{ allowApiKeys?: boolean }>().catch(() => null);
+  if (typeof body?.allowApiKeys !== "boolean") {
+    return c.json({ error: "allowApiKeys (boolean) required" }, 400);
+  }
+  await c.env.DB.prepare("UPDATE users SET allow_api_keys = ? WHERE id = ?")
+    .bind(body.allowApiKeys ? 1 : 0, targetId)
+    .run();
+  return c.json({ ok: true, allowApiKeys: body.allowApiKeys });
 });
 
 admin.delete("/users/:id{[0-9]+}", async (c) => {

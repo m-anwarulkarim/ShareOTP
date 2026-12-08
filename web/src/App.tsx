@@ -76,10 +76,12 @@ function App(): JSX.Element {
 		);
 	}
 
+	const canUseApiKeys = user.role === 'admin' || Boolean(user.allowApiKeys);
+
 	const navItems: { view: View; label: string }[] = [
 		{ view: 'inbox', label: 'Inbox' },
 		...(user.role === 'admin' ? [{ view: 'unprocessed' as View, label: 'Unprocessed' }] : []),
-		{ view: 'keys', label: 'API Keys' },
+		...(canUseApiKeys ? [{ view: 'keys' as View, label: 'API Keys' }] : []),
 		...(user.role === 'admin' ? [{ view: 'admin' as View, label: 'Users & Access' }] : []),
 	];
 
@@ -126,7 +128,7 @@ function App(): JSX.Element {
 
 				{view === 'inbox' ? <InboxPage user={user} /> : null}
 				{view === 'unprocessed' && user.role === 'admin' ? <UnprocessedPage /> : null}
-				{view === 'keys' ? <KeysPage /> : null}
+				{view === 'keys' && canUseApiKeys ? <KeysPage /> : null}
 				{view === 'admin' && user.role === 'admin' ? <AdminPage currentUser={user} /> : null}
 			</main>
 		</div>
