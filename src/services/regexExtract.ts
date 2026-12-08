@@ -67,23 +67,25 @@ function isLikelyFalsePositiveOtp(candidate: string): boolean {
 
 function extractOtp(subject: string, text: string): string | null {
   const combined = `${subject}\n${text}`;
+  // Strip URLs before searching for numeric OTPs so query params / IDs inside links aren't matched
+  const noUrls = combined.replace(/https?:\/\/\S+/gi, " ");
 
-  // 1. High-confidence: code right after explicit keyword
+  // 1. High-confidence: code within ~45 chars after an explicit keyword (e.g. "verification code to continue: 352249")
   const keywordPatterns = [
-    /(?:verification|verify|security|login|sign[\s-]?in|one[\s-]?time|access|confirmation|auth(?:entication)?|passcode|otp|pin|code|验证码|校验码|动态码|কোড)[^0-9a-zA-Z\n]{0,20}(?:is|[:：#]|-|\s)\s*\b([0-9]{4,8}|[0-9]{3}[-\s][0-9]{3})\b/i,
+    /(?:verification|verify|security|login|sign[\s-]?in|one[\s-]?time|access|confirmation|auth(?:entication)?|passcode|otp|pin|code|验证码|校验码|动态码|কোড)[^\n]{0,45}?(?:is|[:：#\-]|\s)\s*\b([0-9]{4,8}|[0-9]{3}[-\s][0-9]{3})\b/i,
     /\b([0-9]{4,8}|[0-9]{3}-[0-9]{3})\b\s*(?:is your|is the)\s*(?:verification|security|login|one[\s-]?time|confirmation|otp|passcode|code)/i,
   ];
 
   for (const re of keywordPatterns) {
-    const m = combined.match(re);
+    const m = noUrls.match(re);
     if (m?.[1]) {
       const cleaned = m[1].replace(/\s+/g, "");
       if (!isLikelyFalsePositiveOtp(cleaned)) return cleaned;
     }
   }
 
-  // 2. Standalone 6-digit (or 4-8 digit) line in body (very common in HTML OTP emails)
-  const standaloneLine = text.match(/^\s*([0-9]{4,8}|[0-9]{3}[-\s][0-9]{3})\s*$/m);
+  // 2. Standalone 4-8 digit line in body (very common in HTML OTP emails)
+  const standaloneLine = text.replace(/https?:\/\/\S+/gi, " ").match(/^\s*([0-9]{4,8}|[0-9]{3}[-\s][0-9]{3})\s*$/m);
   if (standaloneLine?.[1]) {
     const cleaned = standaloneLine[1].replace(/\s+/g, "");
     if (!isLikelyFalsePositiveOtp(cleaned)) return cleaned;
@@ -93,6 +95,14 @@ function extractOtp(subject: string, text: string): string | null {
   const subjectCode = subject.match(/\b([0-9]{4,8}|[0-9]{3}-[0-9]{3})\b/);
   if (subjectCode?.[1] && !isLikelyFalsePositiveOtp(subjectCode[1])) {
     return subjectCode[1];
+  }
+
+  // 4. If email clearly mentions OTP/verification/login code, pick the first valid 6-digit (or 4-8 digit) number in body
+  if (/(?:verification|verify|login|sign[\s-]?in|one[\s-]?time|otp|passcode|security\s*code|验证码)/i.test(noUrls)) {
+    const allNums = noUrls.matchAll(/\b([0-9]{6}|[0-9]{4,8})\b/g);
+    for (const m of allNums) {
+      if (m[1] && !isLikelyFalsePositiveOtp(m[1])) return m[1];
+    }
   }
 
   return null;
