@@ -14,18 +14,12 @@ import {
 	Sun,
 	Zap,
 } from 'lucide-react';
-import type { User } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import type { Theme } from '@/lib/theme';
-
-interface LandingPageProps {
-	user: User | null;
-	theme: Theme;
-	onToggleTheme: () => void;
-}
+import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/lib/theme';
 
 const FEATURES = [
 	{
@@ -87,7 +81,9 @@ const FAQS = [
 	},
 ];
 
-export function LandingPage({ user, theme, onToggleTheme }: LandingPageProps): JSX.Element {
+export function LandingPage(): JSX.Element {
+	const { user } = useAuth();
+	const { theme, toggleTheme } = useTheme();
 	const dashboardHref = user ? (user.role === 'admin' ? '/admin' : '/dashboard') : '/login';
 
 	return (
@@ -119,7 +115,7 @@ export function LandingPage({ user, theme, onToggleTheme }: LandingPageProps): J
 							variant="outline"
 							size="icon"
 							className="h-9 w-9 rounded-full"
-							onClick={onToggleTheme}
+							onClick={toggleTheme}
 							title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
 						>
 							{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

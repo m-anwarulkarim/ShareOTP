@@ -19,13 +19,13 @@ import {
 	Users,
 	type LucideIcon,
 } from 'lucide-react';
-import type { User } from '@/api';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import type { Theme } from '@/lib/theme';
+import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -38,18 +38,15 @@ interface NavItem {
 	badge?: string;
 }
 
-interface AdminLayoutProps {
-	user: User;
-	theme: Theme;
-	onToggleTheme: () => void;
-	onLogout: () => void;
-}
-
-export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayoutProps): JSX.Element {
+export function AdminLayout(): JSX.Element {
+	const { user, logout } = useAuth();
+	const { theme, toggleTheme } = useTheme();
 	const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const location = useLocation();
 	const navigate = useNavigate();
+
+	if (!user) return <></>;
 
 	const navItems: NavItem[] = [
 		{
@@ -242,7 +239,7 @@ export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayou
 					<Button
 						variant="outline"
 						size="sm"
-						onClick={onToggleTheme}
+						onClick={toggleTheme}
 						title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
 						className="h-9 gap-1.5 rounded-xl text-xs"
 					>
@@ -254,7 +251,7 @@ export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayou
 						size="sm"
 						onClick={() => {
 							setMobileMenuOpen(false);
-							onLogout();
+							logout();
 						}}
 						title="Sign out"
 						className="h-9 gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 text-xs text-red-600 hover:bg-red-500/15 hover:text-red-700 dark:text-red-300"
@@ -322,7 +319,7 @@ export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayou
 						</button>
 						<button
 							type="button"
-							onClick={onToggleTheme}
+							onClick={toggleTheme}
 							title="Toggle theme"
 							className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
 						>
@@ -365,7 +362,7 @@ export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayou
 							variant="outline"
 							size="icon"
 							className="h-9 w-9 rounded-full"
-							onClick={onToggleTheme}
+							onClick={toggleTheme}
 							title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
 						>
 							{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

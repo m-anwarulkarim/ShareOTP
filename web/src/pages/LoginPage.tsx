@@ -10,15 +10,14 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { loginFormSchema, setupFormSchema, type LoginFormValues } from '@/lib/schemas';
-import type { Theme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 
 interface LoginPageProps {
-	theme: Theme;
-	onToggleTheme: () => void;
 	onLogin: (user: User) => void;
 }
 
-export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JSX.Element {
+export function LoginPage({ onLogin }: LoginPageProps): JSX.Element {
+	const { theme, toggleTheme } = useTheme();
 	const [setupNeeded, setSetupNeeded] = useState(false);
 
 	useEffect(() => {
@@ -64,7 +63,7 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 					variant="outline"
 					size="icon"
 					className="rounded-full"
-					onClick={onToggleTheme}
+					onClick={toggleTheme}
 					title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
 				>
 					{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
