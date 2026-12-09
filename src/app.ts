@@ -52,8 +52,11 @@ app.get("*", async (c) => {
     return assetResponse;
   }
 
-  // SPA history fallback
-  const indexRequest = new Request(new URL("/index.html", c.req.url).toString(), c.req.raw);
+  // SPA history fallback: request "/" (not "/index.html", which triggers a 307 redirect to "/" under Cloudflare Assets html_handling)
+  const indexRequest = new Request(new URL("/", c.req.url).toString(), {
+    method: "GET",
+    headers: c.req.raw.headers,
+  });
   const indexResponse = await c.env.ASSETS.fetch(indexRequest);
   if (indexResponse.status !== 404) {
     return indexResponse;
