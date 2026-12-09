@@ -5,6 +5,7 @@ import authRoutes from "./routes/auth";
 import mailRoutes from "./routes/mails";
 import adminRoutes from "./routes/admin";
 import keyRoutes from "./routes/keys";
+import contentRoutes from "./routes/content";
 import oauthRoutes from "./routes/oauth";
 import mcpApp from "./mcp/server";
 
@@ -27,6 +28,9 @@ app.route("/api/mails", mailRoutes);
 app.use("/api/keys/*", sessionAuth);
 app.use("/api/keys", sessionAuth);
 app.route("/api/keys", keyRoutes);
+
+app.use("/api/content/*", sessionAuth);
+app.route("/api/content", contentRoutes);
 
 app.use("/api/admin/*", sessionAuth, requireAdmin);
 app.route("/api/admin", adminRoutes);

@@ -112,6 +112,26 @@ export interface UserItem {
 	createdAt: string | null;
 }
 
+export interface HelpSettings {
+	phone: string;
+	whatsapp: string;
+	whatsappMessage: string;
+	messageLink: string;
+	messageLabel: string;
+	email: string;
+	supportHours: string;
+	note: string;
+}
+
+export interface TutorialItem {
+	id: number;
+	title: string;
+	description: string | null;
+	youtubeUrl: string;
+	coverImage: string | null;
+	createdAt: string | null;
+}
+
 // 与后端 MAIL_CATEGORIES 保持一致
 export const CATEGORIES = [
 	'login_code',
@@ -176,6 +196,10 @@ export function postJson<T>(url: string, body?: unknown): Promise<T> {
 
 export function patchJson<T>(url: string, body?: unknown): Promise<T> {
 	return request<T>(url, { method: 'PATCH', body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+export function putJson<T>(url: string, body?: unknown): Promise<T> {
+	return request<T>(url, { method: 'PUT', body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
 export function deleteJson<T>(url: string): Promise<T> {

@@ -3,6 +3,7 @@ import type { AppEnv, ContentMode } from "../types";
 import { CONTENT_MODES, MAIL_CATEGORIES } from "../types";
 import { hashPassword } from "../services/auth";
 import rawMailRoutes from "./rawMails";
+import { parseHelpSettings, type HelpSettings } from "./content";
 
 const admin = new Hono<AppEnv>();
 
@@ -134,6 +135,93 @@ admin.post("/grants", async (c) => {
 
 admin.delete("/grants/:id{[0-9]+}", async (c) => {
   await c.env.DB.prepare("DELETE FROM grants WHERE id = ?")
+    .bind(Number.parseInt(c.req.param("id"), 10))
+    .run();
+  return c.json({ ok: true });
+});
+
+// ---------- Help Center & Tutorials (Admin only) ----------
+
+function isSafeHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+admin.put("/help", async (c) => {
+  const body = await c.req.json<Partial<HelpSettings>>().catch(() => null);
+  if (!body) {
+    return c.json({ error: "Invalid JSON body" }, 400);
+  }
+  const messageLink = (body.messageLink ?? "").trim();
+  if (messageLink && !isSafeHttpUrl(messageLink)) {
+    return c.json({ error: "Direct message link must start with http:// or https://" }, 400);
+  }
+
+  const next = parseHelpSettings(
+    JSON.stringify({
+      phone: (body.phone ?? "").trim(),
+      whatsapp: (body.whatsapp ?? "").trim(),
+      whatsappMessage: (body.whatsappMessage ?? "").trim(),
+      messageLink,
+      messageLabel: (body.messageLabel ?? "").trim() || "Direct Message",
+      email: (body.email ?? "").trim(),
+      supportHours: (body.supportHours ?? "").trim(),
+      note: (body.note ?? "").trim(),
+    }),
+  );
+
+  await c.env.DB.prepare(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ('help_center', ?, CURRENT_TIMESTAMP)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`,
+  )
+    .bind(JSON.stringify(next))
+    .run();
+
+  return c.json({ ok: true, help: next });
+});
+
+admin.post("/tutorials", async (c) => {
+  const body = await c.req
+    .json<{
+      title?: string;
+      description?: string;
+      youtubeUrl?: string;
+      coverImage?: string;
+    }>()
+    .catch(() => null);
+
+  const title = body?.title?.trim() ?? "";
+  const youtubeUrl = body?.youtubeUrl?.trim() ?? "";
+  const coverImage = body?.coverImage?.trim() || null;
+  const description = body?.description?.trim() || null;
+
+  if (!title || !youtubeUrl) {
+    return c.json({ error: "title and youtubeUrl are required" }, 400);
+  }
+  if (!isSafeHttpUrl(youtubeUrl)) {
+    return c.json({ error: "youtubeUrl must be a valid http(s) URL" }, 400);
+  }
+  if (coverImage && !isSafeHttpUrl(coverImage)) {
+    return c.json({ error: "coverImage must be a valid http(s) URL" }, 400);
+  }
+
+  const result = await c.env.DB.prepare(
+    `INSERT INTO tutorials (title, description, youtube_url, cover_image)
+     VALUES (?, ?, ?, ?)`,
+  )
+    .bind(title, description, youtubeUrl, coverImage)
+    .run();
+
+  return c.json({ id: result.meta.last_row_id }, 201);
+});
+
+admin.delete("/tutorials/:id{[0-9]+}", async (c) => {
+  await c.env.DB.prepare("DELETE FROM tutorials WHERE id = ?")
     .bind(Number.parseInt(c.req.param("id"), 10))
     .run();
   return c.json({ ok: true });

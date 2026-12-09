@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+	Headphones,
 	Inbox,
 	KeyRound,
 	LogOut,
@@ -7,6 +8,7 @@ import {
 	Moon,
 	PanelLeftClose,
 	PanelLeftOpen,
+	PlayCircle,
 	ShieldCheck,
 	Sun,
 	TriangleAlert,
@@ -22,10 +24,12 @@ import { InboxPage } from '@/pages/InboxPage';
 import { KeysPage } from '@/pages/KeysPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { UnprocessedPage } from '@/pages/UnprocessedPage';
+import { HelpPage } from '@/pages/HelpPage';
+import { TutorialsPage } from '@/pages/TutorialsPage';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-type View = 'inbox' | 'unprocessed' | 'keys' | 'admin';
+type View = 'inbox' | 'tutorials' | 'help' | 'unprocessed' | 'keys' | 'admin';
 
 interface NavItem {
 	view: View;
@@ -108,6 +112,20 @@ function App(): JSX.Element {
 
 	const navItems: NavItem[] = [
 		{ view: 'inbox', label: 'Inbox', shortLabel: 'Inbox', description: 'Verification codes & incoming mail', icon: Inbox },
+		{
+			view: 'tutorials',
+			label: 'Tutorials',
+			shortLabel: 'Tutorials',
+			description: 'Step-by-step YouTube guides',
+			icon: PlayCircle,
+		},
+		{
+			view: 'help',
+			label: 'Help Center',
+			shortLabel: 'Help',
+			description: 'Phone, WhatsApp & direct support',
+			icon: Headphones,
+		},
 		...(user.role === 'admin'
 			? [
 					{
@@ -140,11 +158,11 @@ function App(): JSX.Element {
 			: []),
 	];
 
-	// Mobile bottom bar shows up to 3 primary tabs + Menu drawer button (matching app-style bottom nav)
+	// Mobile bottom bar shows 3 primary tabs + Menu drawer button
 	const bottomTabs: NavItem[] =
 		user.role === 'admin'
-			? navItems.filter((item) => item.view === 'inbox' || item.view === 'unprocessed' || item.view === 'admin')
-			: navItems;
+			? navItems.filter((item) => item.view === 'inbox' || item.view === 'tutorials' || item.view === 'admin')
+			: navItems.filter((item) => item.view === 'inbox' || item.view === 'tutorials' || item.view === 'help');
 
 	const activeNav = navItems.find((item) => item.view === view) ?? navItems[0];
 	const userInitial = (user.username.trim()[0] ?? 'U').toUpperCase();
@@ -327,30 +345,26 @@ function App(): JSX.Element {
 					</button>
 
 					<div className="flex items-center gap-2">
-						{user.role === 'admin' ? (
-							<button
-								type="button"
-								onClick={() => selectView('admin')}
-								title="Users & Access"
-								className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
-							>
-								<Users className="h-4 w-4" />
-							</button>
-						) : null}
+						<button
+							type="button"
+							onClick={() => selectView('help')}
+							title="Help Center"
+							className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
+						>
+							<Headphones className="h-4 w-4" />
+						</button>
 
-						{canUseApiKeys ? (
-							<button
-								type="button"
-								onClick={() => selectView('keys')}
-								title="API Keys"
-								className={cn(
-									'flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent',
-									view === 'keys' && 'border-primary/40 bg-primary/10 text-primary',
-								)}
-							>
-								<KeyRound className="h-4 w-4" />
-							</button>
-						) : null}
+						<button
+							type="button"
+							onClick={() => selectView('tutorials')}
+							title="Tutorials"
+							className={cn(
+								'flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent',
+								view === 'tutorials' && 'border-primary/40 bg-primary/10 text-primary',
+							)}
+						>
+							<PlayCircle className="h-4 w-4" />
+						</button>
 
 						<button
 							type="button"
@@ -381,6 +395,23 @@ function App(): JSX.Element {
 
 					<div className="flex items-center gap-2">
 						<Button
+							variant={view === 'tutorials' ? 'secondary' : 'outline'}
+							size="sm"
+							className="h-9 gap-1.5 rounded-full px-3.5 text-xs"
+							onClick={() => selectView('tutorials')}
+						>
+							<PlayCircle className="h-3.5 w-3.5 text-red-500" />
+							Tutorial
+						</Button>
+						<Button
+							size="sm"
+							className="h-9 gap-1.5 rounded-full px-3.5 text-xs"
+							onClick={() => selectView('help')}
+						>
+							<Headphones className="h-3.5 w-3.5" />
+							Support
+						</Button>
+						<Button
 							variant="outline"
 							size="icon"
 							className="h-9 w-9 rounded-full"
@@ -405,6 +436,8 @@ function App(): JSX.Element {
 					</div>
 
 					{view === 'inbox' ? <InboxPage user={user} /> : null}
+					{view === 'tutorials' ? <TutorialsPage user={user} /> : null}
+					{view === 'help' ? <HelpPage user={user} /> : null}
 					{view === 'unprocessed' && user.role === 'admin' ? <UnprocessedPage /> : null}
 					{view === 'keys' && canUseApiKeys ? <KeysPage /> : null}
 					{view === 'admin' && user.role === 'admin' ? <AdminPage currentUser={user} /> : null}
