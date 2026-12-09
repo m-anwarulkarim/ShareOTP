@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Copy, Headphones, Mail, MessageCircle, Pencil, Phone, Save, Send, X } from 'lucide-react';
+import { ArrowLeft, Clock, Copy, Headphones, Mail, MessageCircle, Pencil, Phone, Save, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { getJson, putJson, type HelpSettings, type User } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -65,53 +65,30 @@ export function HelpPage({ user }: { user: User }): JSX.Element {
 
 	const hasAnyContact = Boolean(help.phone || help.whatsapp || help.messageLink || help.email);
 
-	return (
-		<div className="space-y-6">
-			{/* Top Hero Card */}
-			<Card className="p-6">
-				<div className="flex flex-wrap items-start justify-between gap-4">
-					<div className="flex items-start gap-3.5">
-						<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-							<Headphones className="h-5 w-5" />
-						</div>
+	// Dedicated Edit Help Page
+	if (isAdmin && isEditing) {
+		return (
+			<div className="space-y-6">
+				<Card className="p-5">
+					<div className="flex items-center gap-3">
+						<Button variant="outline" size="sm" className="gap-1.5" onClick={() => setIsEditing(false)}>
+							<ArrowLeft className="h-4 w-4" />
+							Back to Help Center
+						</Button>
 						<div>
-							<h2 className="text-lg font-bold text-foreground">Help Center & Support</h2>
-							<p className="mt-1 text-sm text-muted-foreground">
-								{help.note || 'Need assistance with your OTP or account? Reach out directly using any option below.'}
+							<h2 className="text-lg font-bold text-foreground">Edit Help Center</h2>
+							<p className="text-xs text-muted-foreground">
+								Update support phone, WhatsApp, direct message link, and support hours.
 							</p>
-							{help.supportHours ? (
-								<div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-									<Clock className="h-3.5 w-3.5" />
-									{help.supportHours}
-								</div>
-							) : null}
 						</div>
 					</div>
+				</Card>
 
-					{isAdmin ? (
-						<Button
-							variant={isEditing ? 'outline' : 'default'}
-							size="sm"
-							className="gap-1.5"
-							onClick={() => {
-								setForm(help);
-								setIsEditing((v) => !v);
-							}}
-						>
-							{isEditing ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-							{isEditing ? 'Cancel' : 'Edit Help Info'}
-						</Button>
-					) : null}
-				</div>
-			</Card>
-
-			{/* Admin Editor */}
-			{isAdmin && isEditing ? (
 				<Card className="p-6">
 					<CardHeader className="p-0 pb-4">
-						<CardTitle>Configure Help Center</CardTitle>
+						<CardTitle>Contact & Support Information</CardTitle>
 						<div className="text-xs text-muted-foreground">
-							These contact options are immediately visible to all customers. Leave any field blank to hide it.
+							Leave any field blank to hide that contact option from customers.
 						</div>
 					</CardHeader>
 
@@ -200,7 +177,49 @@ export function HelpPage({ user }: { user: User }): JSX.Element {
 						</Button>
 					</div>
 				</Card>
-			) : null}
+			</div>
+		);
+	}
+
+	return (
+		<div className="space-y-6">
+			{/* Top Hero Card */}
+			<Card className="p-6">
+				<div className="flex flex-wrap items-start justify-between gap-4">
+					<div className="flex items-start gap-3.5">
+						<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+							<Headphones className="h-5 w-5" />
+						</div>
+						<div>
+							<h2 className="text-lg font-bold text-foreground">Help Center & Support</h2>
+							<p className="mt-1 text-sm text-muted-foreground">
+								{help.note || 'Need assistance with your OTP or account? Reach out directly using any option below.'}
+							</p>
+							{help.supportHours ? (
+								<div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+									<Clock className="h-3.5 w-3.5" />
+									{help.supportHours}
+								</div>
+							) : null}
+						</div>
+					</div>
+
+					{isAdmin ? (
+						<Button
+							size="sm"
+							className="gap-1.5"
+							onClick={() => {
+								setForm(help);
+								setIsEditing(true);
+								window.scrollTo({ top: 0 });
+							}}
+						>
+							<Pencil className="h-4 w-4" />
+							Edit Help Info
+						</Button>
+					) : null}
+				</div>
+			</Card>
 
 			{/* Customer Contact Cards */}
 			{isLoading ? (

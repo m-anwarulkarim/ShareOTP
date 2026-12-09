@@ -220,6 +220,43 @@ admin.post("/tutorials", async (c) => {
   return c.json({ id: result.meta.last_row_id }, 201);
 });
 
+admin.put("/tutorials/:id{[0-9]+}", async (c) => {
+  const id = Number.parseInt(c.req.param("id"), 10);
+  const body = await c.req
+    .json<{
+      title?: string;
+      description?: string;
+      youtubeUrl?: string;
+      coverImage?: string;
+    }>()
+    .catch(() => null);
+
+  const title = body?.title?.trim() ?? "";
+  const youtubeUrl = body?.youtubeUrl?.trim() ?? "";
+  const coverImage = body?.coverImage?.trim() || null;
+  const description = body?.description?.trim() || null;
+
+  if (!title || !youtubeUrl) {
+    return c.json({ error: "title and youtubeUrl are required" }, 400);
+  }
+  if (!isSafeHttpUrl(youtubeUrl)) {
+    return c.json({ error: "youtubeUrl must be a valid http(s) URL" }, 400);
+  }
+  if (coverImage && !isSafeHttpUrl(coverImage)) {
+    return c.json({ error: "coverImage must be a valid http(s) URL" }, 400);
+  }
+
+  await c.env.DB.prepare(
+    `UPDATE tutorials
+     SET title = ?, description = ?, youtube_url = ?, cover_image = ?
+     WHERE id = ?`,
+  )
+    .bind(title, description, youtubeUrl, coverImage, id)
+    .run();
+
+  return c.json({ ok: true });
+});
+
 admin.delete("/tutorials/:id{[0-9]+}", async (c) => {
   await c.env.DB.prepare("DELETE FROM tutorials WHERE id = ?")
     .bind(Number.parseInt(c.req.param("id"), 10))
