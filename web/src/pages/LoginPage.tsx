@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Moon, ShieldCheck, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { getJson, postJson, type User } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { Theme } from '@/lib/theme';
 
 interface LoginPageProps {
+	theme: Theme;
+	onToggleTheme: () => void;
 	onLogin: (user: User) => void;
 }
 
-export function LoginPage({ onLogin }: LoginPageProps): JSX.Element {
+export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JSX.Element {
 	const [setupNeeded, setSetupNeeded] = useState(false);
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
@@ -51,16 +54,26 @@ export function LoginPage({ onLogin }: LoginPageProps): JSX.Element {
 	};
 
 	return (
-		<div className="flex min-h-screen items-center justify-center px-4">
-			<div className="pointer-events-none fixed inset-0 bg-[radial-gradient(900px_400px_at_50%_-10%,rgba(95,224,192,0.1),transparent)]" />
-			<Card className="relative w-full max-w-sm p-8">
+		<div className="relative flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+			<div className="pointer-events-none fixed inset-0 bg-[radial-gradient(900px_400px_at_50%_-10%,hsl(var(--primary)/0.12),transparent)]" />
+			<div className="fixed right-4 top-4">
+				<Button
+					variant="outline"
+					size="icon"
+					onClick={onToggleTheme}
+					title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+				>
+					{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+				</Button>
+			</div>
+			<Card className="relative w-full max-w-sm rounded-2xl p-8 shadow-sm">
 				<div className="mb-6">
 					<div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-muted-foreground">
 						<ShieldCheck className="h-4 w-4 text-primary" />
 						Private Mail Console
 					</div>
-					<h1 className="text-2xl font-bold text-slate-100">
-						{setupNeeded ? 'Create the admin account' : 'Auth Inbox'}
+					<h1 className="text-2xl font-bold text-foreground">
+						{setupNeeded ? 'Create the admin account' : 'ShareOTP'}
 					</h1>
 					<p className="mt-1 text-sm text-muted-foreground">
 						{setupNeeded

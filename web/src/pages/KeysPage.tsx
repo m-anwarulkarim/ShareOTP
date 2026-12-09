@@ -84,12 +84,12 @@ export function KeysPage(): JSX.Element {
 				</div>
 
 				{freshKey ? (
-					<div className="mb-4 rounded-lg border border-primary/40 bg-primary/10 p-3">
-						<div className="mb-2 text-xs text-slate-200">
+					<div className="mb-4 rounded-xl border border-primary/30 bg-primary/10 p-3">
+						<div className="mb-2 text-xs font-medium text-foreground">
 							Copy this key now. It won't be shown again.
 						</div>
 						<div className="flex items-center gap-2">
-							<code className="flex-1 truncate rounded bg-[#0a0a0a] px-2 py-1.5 font-mono text-xs text-primary">{freshKey}</code>
+							<code className="flex-1 truncate rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-primary">{freshKey}</code>
 							<Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => copy(freshKey, 'Key')}>
 								<Copy className="h-3 w-3" />
 								Copy
@@ -100,7 +100,7 @@ export function KeysPage(): JSX.Element {
 
 				<div className="overflow-hidden rounded-xl border border-border/80">
 					<table className="w-full border-collapse text-sm">
-						<thead className="bg-[#111111] text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
+						<thead className="bg-muted/70 text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
 							<tr>
 								<th className="px-3 py-3">Name</th>
 								<th className="hidden px-3 py-3 sm:table-cell">Created</th>
@@ -122,11 +122,11 @@ export function KeysPage(): JSX.Element {
 							) : (
 								keys.map((key) => (
 									<tr key={key.id}>
-										<td className="px-3 py-3 font-medium text-slate-100">{key.name}</td>
+										<td className="px-3 py-3 font-medium text-foreground">{key.name}</td>
 										<td className="hidden px-3 py-3 text-xs text-muted-foreground sm:table-cell">{formatDate(key.createdAt)}</td>
 										<td className="hidden px-3 py-3 text-xs text-muted-foreground sm:table-cell">{formatDate(key.lastUsedAt)}</td>
 										<td className="px-3 py-3 text-right">
-											<Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-300" onClick={() => revokeKey(key.id)}>
+											<Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => revokeKey(key.id)}>
 												<Trash2 className="h-4 w-4" />
 											</Button>
 										</td>
@@ -146,11 +146,11 @@ export function KeysPage(): JSX.Element {
 					</div>
 				</CardHeader>
 
-				<div className="space-y-4 text-sm text-slate-300">
+				<div className="space-y-4 text-sm text-foreground">
 					<div>
 						<div className="mb-1.5 text-xs uppercase tracking-[0.08em] text-muted-foreground">Server URL</div>
 						<div className="flex items-center gap-2">
-							<code className="flex-1 truncate rounded bg-[#0a0a0a] px-2 py-1.5 font-mono text-xs">{mcpUrl}</code>
+							<code className="flex-1 truncate rounded-md border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs">{mcpUrl}</code>
 							<Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => copy(mcpUrl, 'URL')}>
 								<Copy className="h-3 w-3" />
 								Copy
@@ -160,7 +160,7 @@ export function KeysPage(): JSX.Element {
 
 					<div>
 						<div className="mb-1.5 text-xs uppercase tracking-[0.08em] text-muted-foreground">Claude Code</div>
-						<pre className="overflow-auto rounded-lg border border-border/80 bg-[#0a0a0a] p-3 font-mono text-xs leading-6 text-slate-300">
+						<pre className="overflow-auto rounded-lg border border-border/80 bg-muted/50 p-3 font-mono text-xs leading-6 text-foreground">
 {`claude mcp add --transport http authinbox \\
   ${mcpUrl} \\
   --header "Authorization: Bearer <your-key>"`}

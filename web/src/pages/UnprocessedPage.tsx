@@ -62,7 +62,7 @@ function filterCount(counts: RawMailListResponse['statusCounts'], filter: RawMai
 }
 
 const PRE_CLASS =
-	'max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/80 bg-[#0a0a0a] p-4 font-mono text-xs leading-6 text-slate-300';
+	'max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/80 bg-muted/40 p-4 font-mono text-xs leading-6 text-foreground';
 
 export function UnprocessedPage(): JSX.Element {
 	const [page, setPage] = useState(1);
@@ -268,13 +268,13 @@ export function UnprocessedPage(): JSX.Element {
 				</div>
 
 				{listError ? (
-					<div className="mb-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{listError}</div>
+					<div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{listError}</div>
 				) : null}
 
 				<div className="overflow-hidden rounded-xl border border-border/80">
 					<div className="max-h-[600px] overflow-auto">
 						<table className="w-full border-collapse text-sm">
-							<thead className="sticky top-0 bg-[#111111] text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
+							<thead className="sticky top-0 bg-muted/80 text-left text-xs uppercase tracking-[0.08em] text-muted-foreground backdrop-blur">
 								<tr>
 									<th className="px-3 py-3">From</th>
 									<th className="px-3 py-3">Status</th>
@@ -305,8 +305,8 @@ export function UnprocessedPage(): JSX.Element {
 											<tr
 												key={item.id}
 												className={cn(
-													'cursor-pointer bg-transparent transition-colors hover:bg-[#1a1a1a]',
-													active && 'bg-[#252525]',
+													'cursor-pointer bg-transparent transition-colors hover:bg-accent/60',
+													active && 'bg-accent',
 												)}
 												onClick={() => {
 													setSelectedMailId(item.id);
@@ -318,7 +318,7 @@ export function UnprocessedPage(): JSX.Element {
 											>
 												{/* w-full + max-w-0: From 列吃掉剩余宽度并截断, 状态 / 时间列按内容宽度, 窄屏不溢出 */}
 												<td className="w-full max-w-0 px-3 py-3">
-													<div className="truncate font-medium text-slate-100">{item.fromAddr || '-'}</div>
+													<div className="truncate font-medium text-foreground">{item.fromAddr || '-'}</div>
 													<div className="truncate text-xs text-muted-foreground">{item.subject || ''}</div>
 												</td>
 												<td className="px-3 py-3 align-top">
@@ -370,7 +370,7 @@ export function UnprocessedPage(): JSX.Element {
 				</CardHeader>
 
 				{detailError ? (
-					<div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{detailError}</div>
+					<div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{detailError}</div>
 				) : null}
 
 				{!selectedMailId ? (
@@ -385,7 +385,7 @@ export function UnprocessedPage(): JSX.Element {
 					</div>
 				) : detail ? (
 					<div className={cn('transition-opacity', isDetailLoading && 'opacity-60')}>
-						<div className="mb-4 grid gap-2 rounded-lg border border-border/80 bg-[#111111] p-3 text-sm text-slate-300 [&>*]:min-w-0">
+						<div className="mb-4 grid gap-2 rounded-xl border border-border/80 bg-muted/40 p-3 text-sm text-foreground [&>*]:min-w-0">
 							<div className="break-words">
 								<span className="text-muted-foreground">From:</span>{' '}
 								<span className="break-all font-mono text-xs">{detail.fromAddr || '-'}</span>
@@ -410,9 +410,9 @@ export function UnprocessedPage(): JSX.Element {
 						) : null}
 
 						{detail.statusDetail?.trim() ? (
-							<div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3">
-								<div className="mb-1.5 text-sm font-semibold text-red-200">Why it's not in the inbox</div>
-								<pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-5 text-red-300">
+							<div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
+								<div className="mb-1.5 text-sm font-semibold text-red-700 dark:text-red-200">Why it's not in the inbox</div>
+								<pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-5 text-red-600 dark:text-red-300">
 									{detail.statusDetail}
 								</pre>
 							</div>
@@ -458,7 +458,7 @@ export function UnprocessedPage(): JSX.Element {
 										title="mail-preview"
 										sandbox=""
 										srcDoc={previewHtml}
-										className="h-[460px] w-full rounded-lg border border-border bg-[#000000]"
+										className="h-[460px] w-full rounded-lg border border-border bg-white"
 									/>
 								) : detail.textBody ? (
 									<pre className={PRE_CLASS}>{detail.textBody}</pre>
@@ -480,7 +480,7 @@ export function UnprocessedPage(): JSX.Element {
 							</TabsContent>
 
 							<TabsContent value="raw">
-								<pre className="max-h-[420px] overflow-auto rounded-lg border border-border/80 bg-[#0a0a0a] p-4 font-mono text-xs leading-6 text-slate-300">
+								<pre className={PRE_CLASS}>
 									{detail.raw || 'No raw email payload saved.'}
 								</pre>
 							</TabsContent>

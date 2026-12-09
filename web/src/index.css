@@ -5,26 +5,49 @@
 @tailwind utilities;
 
 :root {
-	--background: 0 0% 4%;
-	--foreground: 0 0% 92%;
-	--card: 0 0% 8%;
-	--card-foreground: 0 0% 92%;
-	--popover: 0 0% 8%;
-	--popover-foreground: 0 0% 92%;
-	--primary: 164 67% 63%;
-	--primary-foreground: 0 0% 5%;
-	--secondary: 0 0% 13%;
-	--secondary-foreground: 0 0% 92%;
-	--muted: 0 0% 13%;
-	--muted-foreground: 0 0% 68%;
-	--accent: 0 0% 13%;
-	--accent-foreground: 0 0% 92%;
-	--destructive: 0 73% 53%;
+	--background: 30 33% 97%;
+	--foreground: 240 15% 15%;
+	--card: 0 0% 100%;
+	--card-foreground: 240 15% 15%;
+	--popover: 0 0% 100%;
+	--popover-foreground: 240 15% 15%;
+	--primary: 254 86% 58%;
+	--primary-foreground: 0 0% 100%;
+	--secondary: 252 45% 96%;
+	--secondary-foreground: 254 45% 28%;
+	--muted: 30 20% 94%;
+	--muted-foreground: 240 8% 46%;
+	--accent: 254 100% 96%;
+	--accent-foreground: 254 86% 48%;
+	--destructive: 0 84% 55%;
+	--destructive-foreground: 0 0% 100%;
+	--border: 240 12% 90%;
+	--input: 240 12% 88%;
+	--ring: 254 86% 58%;
+	--radius: 0.85rem;
+	color-scheme: light;
+}
+
+.dark {
+	--background: 245 20% 7%;
+	--foreground: 240 15% 94%;
+	--card: 245 18% 11%;
+	--card-foreground: 240 15% 94%;
+	--popover: 245 18% 11%;
+	--popover-foreground: 240 15% 94%;
+	--primary: 254 90% 66%;
+	--primary-foreground: 0 0% 100%;
+	--secondary: 245 16% 16%;
+	--secondary-foreground: 240 15% 92%;
+	--muted: 245 16% 15%;
+	--muted-foreground: 240 10% 66%;
+	--accent: 254 35% 20%;
+	--accent-foreground: 254 90% 78%;
+	--destructive: 0 72% 55%;
 	--destructive-foreground: 0 0% 98%;
-	--border: 0 0% 20%;
-	--input: 0 0% 20%;
-	--ring: 164 67% 63%;
-	--radius: 0.8rem;
+	--border: 245 15% 20%;
+	--input: 245 15% 22%;
+	--ring: 254 90% 66%;
 	color-scheme: dark;
 }
 

@@ -1,8 +1,6 @@
 import type { RawMailStatus } from '@/api';
 import { cn } from '@/lib/utils';
 
-// raw_mails 处理状态徽章, 风格与 CategoryBadge 一致。
-// 失败类用红, 处理中用琥珀, 无验证码用天蓝, 推广低饱和, 迁移前历史数据用虚线。
 export const STATUS_LABELS: Record<RawMailStatus, string> = {
 	ai_failed: 'AI failed',
 	error: 'Error',
@@ -14,13 +12,13 @@ export const STATUS_LABELS: Record<RawMailStatus, string> = {
 };
 
 const STYLES: Record<RawMailStatus, string> = {
-	ai_failed: 'border-red-500/40 bg-red-500/10 text-red-300',
-	error: 'border-red-500/40 bg-red-500/10 text-red-300',
-	pending: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
-	no_code: 'border-sky-400/40 bg-sky-400/10 text-sky-300',
-	promotional: 'border-border bg-secondary text-muted-foreground',
+	ai_failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+	error: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+	pending: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+	no_code: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+	promotional: 'border-border bg-secondary text-secondary-foreground',
 	unknown: 'border-dashed border-border bg-transparent text-muted-foreground',
-	extracted: 'border-primary/40 bg-primary/10 text-primary',
+	extracted: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }): JSX.Element {
@@ -28,7 +26,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
 	return (
 		<span
 			className={cn(
-				'inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[11px] leading-4',
+				'inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium leading-4',
 				known ? STYLES[known] : STYLES.unknown,
 				className,
 			)}

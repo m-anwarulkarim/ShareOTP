@@ -159,7 +159,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 					<div className="text-xs text-muted-foreground">Admins see everything. Users only see what you grant below.</div>
 				</CardHeader>
 
-				<div className="mb-4 space-y-3 rounded-lg border border-border/80 bg-[#111111] p-4">
+				<div className="mb-4 space-y-3 rounded-xl border border-border/80 bg-muted/40 p-4">
 					<div className="grid gap-3 sm:grid-cols-2">
 						<div className="space-y-1.5">
 							<Label htmlFor="new-username">Username</Label>
@@ -177,7 +177,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 						</div>
 					</div>
 					{newRole === 'user' ? (
-						<label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-[#0d0d0d] p-2.5 text-xs text-slate-300">
+						<label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-background p-2.5 text-xs text-foreground">
 							<input
 								type="checkbox"
 								className="h-4 w-4 accent-primary"
@@ -215,7 +215,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 
 				<div className="overflow-hidden rounded-xl border border-border/80">
 					<table className="w-full border-collapse text-sm">
-						<thead className="bg-[#111111] text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
+						<thead className="bg-muted/70 text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
 							<tr>
 								<th className="px-3 py-3">User</th>
 								<th className="px-3 py-3">Role</th>
@@ -226,7 +226,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 						<tbody className="divide-y divide-border/80">
 							{users.map((item) => (
 								<tr key={item.id}>
-									<td className="px-3 py-3 font-medium text-slate-100">
+									<td className="px-3 py-3 font-medium text-foreground">
 										{item.username}
 										{item.id === currentUser.id ? <span className="ml-2 text-xs text-muted-foreground">(you)</span> : null}
 									</td>
@@ -250,10 +250,10 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 												type="button"
 												onClick={() => toggleUserApiKeys(item)}
 												className={cn(
-													'rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors',
+													'rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors',
 													item.allowApiKeys
-														? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-														: 'border-border bg-secondary text-muted-foreground hover:bg-accent',
+														? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
+														: 'border-border bg-secondary text-secondary-foreground hover:bg-accent',
 												)}
 											>
 												{item.allowApiKeys ? 'Enabled' : 'Disabled'}
@@ -265,7 +265,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 											<Button
 												variant="ghost"
 												size="icon"
-												className="h-8 w-8 text-muted-foreground hover:text-red-300"
+												className="h-8 w-8 text-muted-foreground hover:text-destructive"
 												onClick={() => deleteUser(item)}
 											>
 												<Trash2 className="h-4 w-4" />
@@ -287,13 +287,13 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 					</div>
 				</CardHeader>
 
-				<div className="mb-4 space-y-3 rounded-lg border border-border/80 bg-[#111111] p-4">
+				<div className="mb-4 space-y-3 rounded-xl border border-border/80 bg-muted/40 p-4">
 					<div className="grid gap-3 sm:grid-cols-2">
 						<div className="space-y-1.5">
 							<Label htmlFor="grant-user">User</Label>
 							<select
 								id="grant-user"
-								className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&>option]:bg-[#111111]"
+								className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
 								value={grantUserId}
 								onChange={(event) => setGrantUserId(event.target.value ? Number(event.target.value) : '')}
 							>
@@ -329,12 +329,12 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 										type="button"
 										onClick={() => toggleCategory(category)}
 										className={cn(
-											'rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors',
+											'rounded-full border px-3 py-1 font-mono text-[11px] font-medium transition-colors',
 											selected
 												? sensitive
-													? 'border-red-500/50 bg-red-500/10 text-red-300'
-													: 'border-primary/50 bg-primary/10 text-primary'
-												: 'border-border text-muted-foreground hover:bg-accent',
+													? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
+													: 'border-primary/40 bg-primary text-primary-foreground'
+												: 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
 										)}
 									>
 										{CATEGORY_LABELS[category]}
@@ -353,10 +353,10 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 									type="button"
 									onClick={() => setGrantContentMode(mode)}
 									className={cn(
-										'rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors',
+										'rounded-full border px-3 py-1 font-mono text-[11px] font-medium transition-colors',
 										grantContentMode === mode
-											? 'border-primary/50 bg-primary/10 text-primary'
-											: 'border-border text-muted-foreground hover:bg-accent',
+											? 'border-primary/40 bg-primary text-primary-foreground'
+											: 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
 									)}
 								>
 									{CONTENT_MODE_LABELS[mode]}
@@ -365,7 +365,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 						</div>
 					</div>
 
-					<label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-[#0d0d0d] p-2.5 text-xs text-slate-300">
+					<label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-background p-2.5 text-xs text-foreground">
 						<input
 							type="checkbox"
 							className="h-4 w-4 accent-primary"
@@ -376,7 +376,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 					</label>
 
 					{hasSensitiveSelected ? (
-						<label className="flex cursor-pointer items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-200">
+						<label className="flex cursor-pointer items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-200">
 							<input
 								type="checkbox"
 								className="mt-0.5 h-4 w-4 accent-red-400"
@@ -401,7 +401,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 
 				<div className="overflow-hidden rounded-xl border border-border/80">
 					<table className="w-full border-collapse text-sm">
-						<thead className="bg-[#111111] text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
+						<thead className="bg-muted/70 text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
 							<tr>
 								<th className="px-3 py-3">User</th>
 								<th className="px-3 py-3">Pattern</th>
@@ -419,25 +419,25 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 							) : (
 								grants.map((grant) => (
 									<tr key={grant.id}>
-										<td className="px-3 py-3 font-medium text-slate-100">{grant.username}</td>
-										<td className="max-w-[180px] truncate px-3 py-3 font-mono text-xs text-slate-300">{grant.addressPattern}</td>
+										<td className="px-3 py-3 font-medium text-foreground">{grant.username}</td>
+										<td className="max-w-[180px] truncate px-3 py-3 font-mono text-xs text-muted-foreground">{grant.addressPattern}</td>
 										<td className="px-3 py-3">
 											<div className="flex flex-wrap gap-1">
 												{parseCategories(grant.allowedCategories).map((category) => (
 													<CategoryBadge key={category} category={category} />
 												))}
 												{grant.contentMode ? (
-													<span className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+													<span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-700 dark:text-sky-300">
 														{CONTENT_MODE_LABELS[grant.contentMode] ?? grant.contentMode}
 													</span>
 												) : null}
 												{grant.showBody ? (
-													<span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
+													<span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
 														message visible
 													</span>
 												) : null}
 												{grant.allowSensitive ? (
-													<span className="rounded-md border border-red-500/40 px-2 py-0.5 font-mono text-[11px] text-red-300">
+													<span className="rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-red-700 dark:text-red-300">
 														sensitive allowed
 													</span>
 												) : null}
@@ -447,7 +447,7 @@ export function AdminPage({ currentUser }: { currentUser: User }): JSX.Element {
 											<Button
 												variant="ghost"
 												size="icon"
-												className="h-8 w-8 text-muted-foreground hover:text-red-300"
+												className="h-8 w-8 text-muted-foreground hover:text-destructive"
 												onClick={() => deleteGrant(grant.id)}
 											>
 												<Trash2 className="h-4 w-4" />
