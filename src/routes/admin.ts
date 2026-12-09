@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, count, desc, eq, ne, or, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AppEnv, ContentMode } from "../types";
 import { CONTENT_MODES, MAIL_CATEGORIES } from "../types";
@@ -63,6 +63,57 @@ const tutorialSchema = z.object({
   description: z.string().trim().max(1000).optional().nullable(),
   youtubeUrl: safeHttpUrl,
   coverImage: z.union([z.literal(""), safeHttpUrl]).optional().nullable(),
+});
+
+// ---------- Dashboard Stats ----------
+
+admin.get("/stats", async (c) => {
+  const db = getDb(c.env.DB);
+  const [
+    [totalMailsRow],
+    [todayMailsRow],
+    [totalUsersRow],
+    [totalGrantsRow],
+    [unprocessedRow],
+    recentMails,
+  ] = await Promise.all([
+    db.select({ n: count() }).from(schema.codeMails),
+    db
+      .select({ n: count() })
+      .from(schema.codeMails)
+      .where(sql`${schema.codeMails.createdAt} >= date('now')`),
+    db.select({ n: count() }).from(schema.users).where(eq(schema.users.role, "user")),
+    db.select({ n: count() }).from(schema.grants),
+    db
+      .select({ n: count() })
+      .from(schema.rawMails)
+      .where(or(ne(schema.rawMails.status, "extracted"), isNull(schema.rawMails.status))),
+    db
+      .select({
+        id: schema.codeMails.id,
+        fromOrg: schema.codeMails.fromOrg,
+        fromAddr: schema.codeMails.fromAddr,
+        toAddr: schema.codeMails.toAddr,
+        code: schema.codeMails.code,
+        codeType: schema.codeMails.codeType,
+        category: schema.codeMails.category,
+        createdAt: schema.codeMails.createdAt,
+      })
+      .from(schema.codeMails)
+      .orderBy(desc(schema.codeMails.id))
+      .limit(6),
+  ]);
+
+  return c.json({
+    stats: {
+      totalMails: totalMailsRow?.n ?? 0,
+      todayMails: todayMailsRow?.n ?? 0,
+      totalUsers: totalUsersRow?.n ?? 0,
+      totalGrants: totalGrantsRow?.n ?? 0,
+      unprocessedCount: unprocessedRow?.n ?? 0,
+    },
+    recentMails,
+  });
 });
 
 // ---------- Users ----------

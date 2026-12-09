@@ -132,6 +132,26 @@ export interface TutorialItem {
 	createdAt: string | null;
 }
 
+export interface AdminStatsResponse {
+	stats: {
+		totalMails: number;
+		todayMails: number;
+		totalUsers: number;
+		totalGrants: number;
+		unprocessedCount: number;
+	};
+	recentMails: {
+		id: number;
+		fromOrg: string | null;
+		fromAddr: string | null;
+		toAddr: string | null;
+		code: string | null;
+		codeType: string;
+		category: string;
+		createdAt: string | null;
+	}[];
+}
+
 // 与后端 MAIL_CATEGORIES 保持一致
 export const CATEGORIES = [
 	'login_code',

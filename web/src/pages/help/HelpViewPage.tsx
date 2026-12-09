@@ -68,7 +68,7 @@ export function HelpViewPage({ user }: { user: User }): JSX.Element {
 					</div>
 
 					{isAdmin ? (
-						<Button size="sm" className="gap-1.5" onClick={() => navigate('/help/edit')}>
+						<Button size="sm" className="gap-1.5" onClick={() => navigate('/admin/help/edit')}>
 							<Pencil className="h-4 w-4" />
 							Edit Help Info
 						</Button>

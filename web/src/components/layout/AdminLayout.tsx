@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+	ExternalLink,
 	Headphones,
 	Inbox,
 	KeyRound,
+	LayoutDashboard,
 	LogOut,
 	Menu,
 	Moon,
@@ -28,6 +30,7 @@ import { cn } from '@/lib/utils';
 
 interface NavItem {
 	to: string;
+	exact?: boolean;
 	label: string;
 	shortLabel: string;
 	description: string;
@@ -35,91 +38,90 @@ interface NavItem {
 	badge?: string;
 }
 
-interface AppLayoutProps {
+interface AdminLayoutProps {
 	user: User;
 	theme: Theme;
 	onToggleTheme: () => void;
 	onLogout: () => void;
 }
 
-export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutProps): JSX.Element {
+export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayoutProps): JSX.Element {
 	const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const location = useLocation();
 	const navigate = useNavigate();
 
-	const canUseApiKeys = user.role === 'admin' || Boolean(user.allowApiKeys);
-
 	const navItems: NavItem[] = [
 		{
-			to: '/inbox',
-			label: 'Inbox',
+			to: '/admin',
+			exact: true,
+			label: 'Overview',
+			shortLabel: 'Home',
+			description: 'System overview & live statistics',
+			icon: LayoutDashboard,
+		},
+		{
+			to: '/admin/inbox',
+			label: 'Mail Inspector',
 			shortLabel: 'Inbox',
-			description: 'Verification codes & incoming mail',
+			description: 'All incoming OTPs, raw payloads & HTML preview',
 			icon: Inbox,
 		},
 		{
-			to: '/tutorials',
+			to: '/admin/unprocessed',
+			label: 'Unprocessed',
+			shortLabel: 'Filtered',
+			description: 'Promotional or skipped emails',
+			icon: TriangleAlert,
+		},
+		{
+			to: '/admin/users',
+			label: 'Users',
+			shortLabel: 'Users',
+			description: 'Create & manage customer accounts',
+			icon: Users,
+		},
+		{
+			to: '/admin/grants',
+			label: 'Access Grants',
+			shortLabel: 'Grants',
+			description: 'Control OTP, link & message delivery per user',
+			icon: ShieldPlus,
+		},
+		{
+			to: '/admin/tutorials',
 			label: 'Tutorials',
 			shortLabel: 'Tutorials',
-			description: 'Step-by-step YouTube guides',
+			description: 'Manage YouTube guides for customers',
 			icon: PlayCircle,
 		},
 		{
-			to: '/help',
+			to: '/admin/help',
 			label: 'Help Center',
 			shortLabel: 'Help',
-			description: 'Phone, WhatsApp & direct support',
+			description: 'Manage support phone, WhatsApp & message links',
 			icon: Headphones,
 		},
-		...(user.role === 'admin'
-			? [
-					{
-						to: '/admin/unprocessed',
-						label: 'Unprocessed',
-						shortLabel: 'Filtered',
-						description: 'Filtered or skipped emails',
-						icon: TriangleAlert,
-					},
-					{
-						to: '/admin/users',
-						label: 'Users',
-						shortLabel: 'Users',
-						description: 'Create & manage customer accounts',
-						icon: Users,
-						badge: 'Admin',
-					},
-					{
-						to: '/admin/grants',
-						label: 'Access Grants',
-						shortLabel: 'Grants',
-						description: 'Control OTP, link & message delivery per user',
-						icon: ShieldPlus,
-						badge: 'Admin',
-					},
-				]
-			: []),
-		...(canUseApiKeys
-			? [
-					{
-						to: '/keys',
-						label: 'API Keys',
-						shortLabel: 'API Keys',
-						description: 'MCP & programmatic access keys',
-						icon: KeyRound,
-					},
-				]
-			: []),
+		{
+			to: '/admin/keys',
+			label: 'API Keys',
+			shortLabel: 'API Keys',
+			description: 'MCP & programmatic access keys',
+			icon: KeyRound,
+		},
 	];
 
-	const bottomTabs: NavItem[] =
-		user.role === 'admin'
-			? navItems.filter((item) => item.to === '/inbox' || item.to === '/tutorials' || item.to === '/admin/users')
-			: navItems.filter((item) => item.to === '/inbox' || item.to === '/tutorials' || item.to === '/help');
+	const bottomTabs: NavItem[] = navItems.filter(
+		(item) => item.to === '/admin' || item.to === '/admin/inbox' || item.to === '/admin/users',
+	);
 
-	const activeNav =
-		navItems.find((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)) ?? navItems[0];
-	const userInitial = (user.username.trim()[0] ?? 'U').toUpperCase();
+	const isPathActive = (item: NavItem): boolean =>
+		item.exact
+			? location.pathname === item.to
+			: location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
+
+	const activeNav = navItems.find(isPathActive) ?? navItems[0];
+	const userInitial = (user.username.trim()[0] ?? 'A').toUpperCase();
 
 	const renderSidebarContent = (collapsed: boolean): JSX.Element => (
 		<div className="flex h-full flex-col">
@@ -133,7 +135,7 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 				<button
 					type="button"
 					onClick={() => {
-						navigate('/inbox');
+						navigate('/admin');
 						setMobileMenuOpen(false);
 					}}
 					className="flex min-w-0 items-center gap-2.5 text-left"
@@ -146,7 +148,7 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 							<div className="flex items-center gap-1.5">
 								<span className="truncate text-base font-bold text-foreground">ShareOTP</span>
 								<Badge variant="secondary" className="px-1.5 py-0 font-mono text-[10px] uppercase text-primary">
-									{user.role === 'admin' ? 'Admin' : 'User'}
+									Admin
 								</Badge>
 							</div>
 							<div className="truncate text-[11px] text-muted-foreground">{window.location.host}</div>
@@ -182,13 +184,14 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 			) : null}
 
 			{/* Navigation Items */}
-			<nav className="flex-1 space-y-1.5 overflow-y-auto p-3">
+			<nav className="flex-1 space-y-1 overflow-y-auto p-3">
 				{navItems.map((item) => {
 					const Icon = item.icon;
 					return (
 						<NavLink
 							key={item.to}
 							to={item.to}
+							end={item.exact}
 							onClick={() => setMobileMenuOpen(false)}
 							title={collapsed ? item.label : undefined}
 							className={({ isActive }) =>
@@ -201,24 +204,10 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 								)
 							}
 						>
-							{({ isActive }) => (
-								<>
-									<span className="flex min-w-0 items-center gap-3">
-										<Icon className="h-4 w-4 shrink-0" />
-										{!collapsed ? <span className="truncate">{item.label}</span> : null}
-									</span>
-									{!collapsed && item.badge ? (
-										<span
-											className={cn(
-												'rounded-full px-2 py-0.5 text-[10px] font-semibold',
-												isActive ? 'bg-white/20 text-primary-foreground' : 'bg-secondary text-secondary-foreground',
-											)}
-										>
-											{item.badge}
-										</span>
-									) : null}
-								</>
-							)}
+							<span className="flex min-w-0 items-center gap-3">
+								<Icon className="h-4 w-4 shrink-0" />
+								{!collapsed ? <span className="truncate">{item.label}</span> : null}
+							</span>
 						</NavLink>
 					);
 				})}
@@ -227,17 +216,26 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 			<Separator />
 
 			{/* Sidebar Footer */}
-			<div className="p-3">
+			<div className="space-y-2.5 p-3">
 				{!collapsed ? (
-					<div className="mb-3 flex items-center gap-2.5 rounded-xl border border-border/80 bg-muted/50 px-3 py-2">
-						<Avatar className="h-8 w-8 border border-primary/30">
-							<AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{userInitial}</AvatarFallback>
-						</Avatar>
-						<div className="min-w-0">
-							<div className="truncate text-xs font-semibold text-foreground">{user.username}</div>
-							<div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{user.role}</div>
+					<>
+						<Link
+							to="/"
+							className="flex items-center justify-between rounded-xl border border-border/80 bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						>
+							<span>View Landing Page</span>
+							<ExternalLink className="h-3.5 w-3.5" />
+						</Link>
+						<div className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-muted/50 px-3 py-2">
+							<Avatar className="h-8 w-8 border border-primary/30">
+								<AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{userInitial}</AvatarFallback>
+							</Avatar>
+							<div className="min-w-0">
+								<div className="truncate text-xs font-semibold text-foreground">{user.username}</div>
+								<div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">admin</div>
+							</div>
 						</div>
-					</div>
+					</>
 				) : null}
 
 				<div className={cn('grid gap-2', collapsed ? 'grid-cols-1' : 'grid-cols-2')}>
@@ -284,62 +282,51 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 			{/* Mobile Sheet Drawer */}
 			<Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
 				<SheetContent side="left" className="w-72 p-0">
-					<SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+					<SheetTitle className="sr-only">Admin Navigation Menu</SheetTitle>
 					{renderSidebarContent(false)}
 				</SheetContent>
 			</Sheet>
 
 			{/* Main Content Area */}
 			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Mobile App-Style Top Header (<lg) */}
+				{/* Mobile Top Header (<lg) */}
 				<header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/80 bg-card/95 px-4 backdrop-blur lg:hidden">
 					<button
 						type="button"
-						onClick={() => navigate('/inbox')}
-						className="flex flex-col items-center justify-center rounded-lg px-1 py-0.5 text-foreground transition-opacity active:opacity-75"
-						title="ShareOTP Home"
+						onClick={() => navigate('/admin')}
+						className="flex flex-col items-center justify-center rounded-lg px-1 py-0.5 text-foreground"
+						title="Admin Overview"
 					>
 						<ShieldCheck className="h-5 w-5 text-primary" />
-						<span className="text-[9px] font-bold uppercase tracking-wider text-primary">ShareOTP</span>
+						<span className="text-[9px] font-bold uppercase tracking-wider text-primary">Admin</span>
 					</button>
 
 					<div className="flex items-center gap-2">
 						<button
 							type="button"
-							onClick={() => navigate('/help')}
-							title="Help Center"
-							className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
+							onClick={() => navigate('/admin/grants')}
+							title="Access Grants"
+							className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"
 						>
-							<Headphones className="h-4 w-4" />
+							<ShieldPlus className="h-4 w-4" />
 						</button>
-
 						<button
 							type="button"
-							onClick={() => navigate('/tutorials')}
+							onClick={() => navigate('/admin/tutorials')}
 							title="Tutorials"
-							className={cn(
-								'flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent',
-								location.pathname.startsWith('/tutorials') && 'border-primary/40 bg-primary/10 text-primary',
-							)}
+							className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
 						>
 							<PlayCircle className="h-4 w-4" />
 						</button>
-
 						<button
 							type="button"
 							onClick={onToggleTheme}
-							title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-							className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent"
+							title="Toggle theme"
+							className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
 						>
 							{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
 						</button>
-
-						<button
-							type="button"
-							onClick={() => setMobileMenuOpen(true)}
-							title={user.username}
-							className="rounded-full"
-						>
+						<button type="button" onClick={() => setMobileMenuOpen(true)} title={user.username} className="rounded-full">
 							<Avatar className="h-9 w-9 border-2 border-primary/30">
 								<AvatarFallback className="bg-secondary text-xs font-bold text-primary">{userInitial}</AvatarFallback>
 							</Avatar>
@@ -356,17 +343,21 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 
 					<div className="flex items-center gap-2">
 						<Button
-							variant={location.pathname.startsWith('/tutorials') ? 'secondary' : 'outline'}
+							variant="outline"
 							size="sm"
 							className="h-9 gap-1.5 rounded-full px-3.5 text-xs"
-							onClick={() => navigate('/tutorials')}
+							onClick={() => navigate('/admin/tutorials')}
 						>
 							<PlayCircle className="h-3.5 w-3.5 text-red-500" />
-							Tutorial
+							Tutorials
 						</Button>
-						<Button size="sm" className="h-9 gap-1.5 rounded-full px-3.5 text-xs" onClick={() => navigate('/help')}>
-							<Headphones className="h-3.5 w-3.5" />
-							Support
+						<Button
+							size="sm"
+							className="h-9 gap-1.5 rounded-full px-3.5 text-xs"
+							onClick={() => navigate('/admin/grants')}
+						>
+							<ShieldPlus className="h-3.5 w-3.5" />
+							Manage Grants
 						</Button>
 						<Button
 							variant="outline"
@@ -381,12 +372,11 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 				</header>
 
 				<main className="mx-auto w-full max-w-[1360px] flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
-					{/* Mobile Page Title Section (<lg) */}
 					<div className="mb-4 lg:hidden">
 						<div className="flex items-center gap-2">
 							<h1 className="text-xl font-extrabold tracking-tight text-foreground">{activeNav.label}</h1>
 							<Badge variant="secondary" className="font-mono text-[10px] uppercase text-primary">
-								{user.role}
+								Admin
 							</Badge>
 						</div>
 						<p className="mt-0.5 text-xs text-muted-foreground">{activeNav.description}</p>
@@ -396,16 +386,12 @@ export function AppLayout({ user, theme, onToggleTheme, onLogout }: AppLayoutPro
 				</main>
 			</div>
 
-			{/* Mobile Fixed Bottom Navigation Bar (<lg) */}
+			{/* Mobile Bottom Navigation Bar (<lg) */}
 			<nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)] backdrop-blur lg:hidden">
-				<div
-					className="grid h-16"
-					style={{ gridTemplateColumns: `repeat(${bottomTabs.length + 1}, minmax(0, 1fr))` }}
-				>
+				<div className="grid h-16 grid-cols-4">
 					{bottomTabs.map((item) => {
 						const Icon = item.icon;
-						const active =
-							(location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)) && !mobileMenuOpen;
+						const active = isPathActive(item) && !mobileMenuOpen;
 						return (
 							<button
 								key={item.to}

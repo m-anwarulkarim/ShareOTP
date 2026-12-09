@@ -44,7 +44,7 @@ export function TutorialCreatePage(): JSX.Element {
 				description: values.description || undefined,
 			});
 			toast.success('Tutorial published');
-			navigate('/tutorials');
+			navigate('/admin/tutorials');
 		} catch (error: unknown) {
 			toast.error(error instanceof Error ? error.message : 'Unable to create tutorial');
 		}
@@ -54,7 +54,7 @@ export function TutorialCreatePage(): JSX.Element {
 		<div className="space-y-6">
 			<Card className="p-5">
 				<div className="flex items-center gap-3">
-					<Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate('/tutorials')}>
+					<Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate('/admin/tutorials')}>
 						<ArrowLeft className="h-4 w-4" />
 						Back to Tutorials
 					</Button>
@@ -110,7 +110,7 @@ export function TutorialCreatePage(): JSX.Element {
 						</div>
 
 						<div className="flex justify-end gap-2 pt-2">
-							<Button type="button" variant="outline" onClick={() => navigate('/tutorials')}>
+							<Button type="button" variant="outline" onClick={() => navigate('/admin/tutorials')}>
 								Cancel
 							</Button>
 							<Button type="submit" disabled={isSubmitting} className="gap-2">

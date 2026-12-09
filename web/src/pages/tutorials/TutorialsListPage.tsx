@@ -10,6 +10,7 @@ import { extractYouTubeId, getThumbnailFromValues } from './youtube';
 
 export function TutorialsListPage({ user }: { user: User }): JSX.Element {
 	const isAdmin = user.role === 'admin';
+	const base = isAdmin ? '/admin/tutorials' : '/dashboard/tutorials';
 	const navigate = useNavigate();
 	const [tutorials, setTutorials] = useState<TutorialItem[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
@@ -53,7 +54,7 @@ export function TutorialsListPage({ user }: { user: User }): JSX.Element {
 					</div>
 
 					{isAdmin ? (
-						<Button size="sm" className="gap-1.5" onClick={() => navigate('/tutorials/new')}>
+						<Button size="sm" className="gap-1.5" onClick={() => navigate(`${base}/new`)}>
 							<Plus className="h-4 w-4" />
 							Add Tutorial
 						</Button>
@@ -173,7 +174,7 @@ export function TutorialsListPage({ user }: { user: User }): JSX.Element {
 													variant="ghost"
 													size="icon"
 													className="h-8 w-8 text-muted-foreground hover:text-primary"
-													onClick={() => navigate(`/tutorials/${item.id}/edit`)}
+													onClick={() => navigate(`${base}/${item.id}/edit`)}
 													title="Edit tutorial"
 												>
 													<Pencil className="h-4 w-4" />

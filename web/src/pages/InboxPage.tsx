@@ -9,19 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { formatDate, toPreviewHtml } from '@/lib/mail';
+import { parseCodeAndLink } from '@/lib/codeParser';
 
 const PAGE_SIZE = 20;
-
-function codeAndLink(value: string | null): { code: string | null; link: string | null } {
-	if (!value) return { code: null, link: null };
-	const urlMatch = value.match(/https?:\/\/\S+/);
-	if (urlMatch) {
-		const link = urlMatch[0];
-		const beforeUrl = value.slice(0, urlMatch.index).replace(/,\s*$/, '').trim();
-		return { code: beforeUrl || null, link };
-	}
-	return { code: value.trim() || null, link: null };
-}
 
 function CopyChip({ value, label }: { value: string; label: string }): JSX.Element {
 	return (
@@ -41,7 +31,7 @@ function CopyChip({ value, label }: { value: string; label: string }): JSX.Eleme
 }
 
 function ExtractedPanel({ detail }: { detail: MailDetail }): JSX.Element {
-	const parsedCode = codeAndLink(detail.code);
+	const parsedCode = parseCodeAndLink(detail.code);
 	return (
 		<div className="space-y-3 rounded-xl border border-border/80 bg-muted/40 p-4 text-sm text-foreground">
 			<div className="flex items-center gap-2">

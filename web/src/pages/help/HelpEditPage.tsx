@@ -48,7 +48,7 @@ export function HelpEditPage(): JSX.Element {
 		try {
 			await putJson('/api/admin/help', values);
 			toast.success('Help Center settings saved');
-			navigate('/help');
+			navigate('/admin/help');
 		} catch (error: unknown) {
 			toast.error(error instanceof Error ? error.message : 'Unable to save settings');
 		}
@@ -58,7 +58,7 @@ export function HelpEditPage(): JSX.Element {
 		<div className="space-y-6">
 			<Card className="p-5">
 				<div className="flex items-center gap-3">
-					<Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate('/help')}>
+					<Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate('/admin/help')}>
 						<ArrowLeft className="h-4 w-4" />
 						Back to Help Center
 					</Button>
@@ -136,7 +136,7 @@ export function HelpEditPage(): JSX.Element {
 						</div>
 
 						<div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-							<Button type="button" variant="outline" onClick={() => navigate('/help')}>
+							<Button type="button" variant="outline" onClick={() => navigate('/admin/help')}>
 								Cancel
 							</Button>
 							<Button type="submit" disabled={isSubmitting} className="gap-2">

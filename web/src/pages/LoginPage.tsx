@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { getJson, postJson, type User } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,14 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 	return (
 		<div className="relative flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
 			<div className="pointer-events-none fixed inset-0 bg-[radial-gradient(900px_400px_at_50%_-10%,hsl(var(--primary)/0.12),transparent)]" />
+			<div className="fixed left-4 top-4">
+				<Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full">
+					<Link to="/">
+						<ArrowLeft className="h-3.5 w-3.5" />
+						Home
+					</Link>
+				</Button>
+			</div>
 			<div className="fixed right-4 top-4">
 				<Button
 					variant="outline"
@@ -73,7 +82,7 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 					<p className="mt-1 text-sm text-muted-foreground">
 						{setupNeeded
 							? 'This inbox has no users yet. The first account becomes the admin.'
-							: 'Sign in to read your verification mail.'}
+							: 'Sign in to access your dashboard.'}
 					</p>
 				</div>
 
