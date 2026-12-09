@@ -30,6 +30,7 @@ type View = 'inbox' | 'unprocessed' | 'keys' | 'admin';
 interface NavItem {
 	view: View;
 	label: string;
+	shortLabel: string;
 	description: string;
 	icon: LucideIcon;
 	badge?: string;
@@ -106,18 +107,20 @@ function App(): JSX.Element {
 	const canUseApiKeys = user.role === 'admin' || Boolean(user.allowApiKeys);
 
 	const navItems: NavItem[] = [
-		{ view: 'inbox', label: 'Inbox', description: 'Verification codes & incoming mail', icon: Inbox },
+		{ view: 'inbox', label: 'Inbox', shortLabel: 'Inbox', description: 'Verification codes & incoming mail', icon: Inbox },
 		...(user.role === 'admin'
 			? [
 					{
 						view: 'unprocessed' as View,
 						label: 'Unprocessed',
+						shortLabel: 'Filtered',
 						description: 'Filtered or skipped emails',
 						icon: TriangleAlert,
 					},
 					{
 						view: 'admin' as View,
 						label: 'Users & Access',
+						shortLabel: 'Users',
 						description: 'Manage customers, grants & delivery rules',
 						icon: Users,
 						badge: 'Admin',
@@ -129,6 +132,7 @@ function App(): JSX.Element {
 					{
 						view: 'keys' as View,
 						label: 'API Keys',
+						shortLabel: 'API Keys',
 						description: 'MCP & programmatic access keys',
 						icon: KeyRound,
 					},
@@ -136,7 +140,14 @@ function App(): JSX.Element {
 			: []),
 	];
 
+	// Mobile bottom bar shows up to 3 primary tabs + Menu drawer button (matching app-style bottom nav)
+	const bottomTabs: NavItem[] =
+		user.role === 'admin'
+			? navItems.filter((item) => item.view === 'inbox' || item.view === 'unprocessed' || item.view === 'admin')
+			: navItems;
+
 	const activeNav = navItems.find((item) => item.view === view) ?? navItems[0];
+	const userInitial = (user.username.trim()[0] ?? 'U').toUpperCase();
 
 	const selectView = (nextView: View): void => {
 		setView(nextView);
@@ -285,12 +296,12 @@ function App(): JSX.Element {
 			{/* Mobile Drawer Backdrop + Sidebar */}
 			{mobileMenuOpen ? (
 				<div className="fixed inset-0 z-50 flex lg:hidden">
-					<div className="fixed inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
-					<aside className="relative z-10 flex h-full w-64 flex-col border-r border-border bg-card shadow-xl">
+					<div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+					<aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col border-r border-border bg-card shadow-xl">
 						<Button
 							variant="ghost"
 							size="icon"
-							className="absolute right-2 top-3.5 h-8 w-8 text-muted-foreground"
+							className="absolute right-2.5 top-4 h-8 w-8 text-muted-foreground"
 							onClick={() => setMobileMenuOpen(false)}
 							title="Close menu"
 						>
@@ -303,28 +314,76 @@ function App(): JSX.Element {
 
 			{/* Main Content Area */}
 			<div className="flex min-w-0 flex-1 flex-col">
-				<header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border/80 bg-card/90 px-4 backdrop-blur lg:px-6">
-					<div className="flex min-w-0 items-center gap-3">
-						<Button
-							variant="outline"
-							size="icon"
-							className="h-9 w-9 shrink-0 lg:hidden"
-							onClick={() => setMobileMenuOpen(true)}
-							title="Open menu"
+				{/* Mobile App-Style Top Header (<lg) */}
+				<header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/80 bg-card/95 px-4 backdrop-blur lg:hidden">
+					<button
+						type="button"
+						onClick={() => selectView('inbox')}
+						className="flex flex-col items-center justify-center rounded-lg px-1 py-0.5 text-foreground transition-opacity active:opacity-75"
+						title="ShareOTP Home"
+					>
+						<ShieldCheck className="h-5 w-5 text-primary" />
+						<span className="text-[9px] font-bold uppercase tracking-wider text-primary">ShareOTP</span>
+					</button>
+
+					<div className="flex items-center gap-2">
+						{user.role === 'admin' ? (
+							<button
+								type="button"
+								onClick={() => selectView('admin')}
+								title="Users & Access"
+								className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
+							>
+								<Users className="h-4 w-4" />
+							</button>
+						) : null}
+
+						{canUseApiKeys ? (
+							<button
+								type="button"
+								onClick={() => selectView('keys')}
+								title="API Keys"
+								className={cn(
+									'flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent',
+									view === 'keys' && 'border-primary/40 bg-primary/10 text-primary',
+								)}
+							>
+								<KeyRound className="h-4 w-4" />
+							</button>
+						) : null}
+
+						<button
+							type="button"
+							onClick={toggleTheme}
+							title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+							className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent"
 						>
-							<Menu className="h-4 w-4" />
-						</Button>
-						<div className="min-w-0">
-							<h1 className="truncate text-lg font-bold text-foreground">{activeNav.label}</h1>
-							<p className="hidden truncate text-xs text-muted-foreground sm:block">{activeNav.description}</p>
-						</div>
+							{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+						</button>
+
+						<button
+							type="button"
+							onClick={() => setMobileMenuOpen(true)}
+							title={user.username}
+							className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-primary/30 bg-secondary font-sans text-xs font-bold text-primary"
+						>
+							{userInitial}
+						</button>
+					</div>
+				</header>
+
+				{/* Desktop Top Header (lg+) */}
+				<header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-border/80 bg-card/90 px-6 backdrop-blur lg:flex">
+					<div className="min-w-0">
+						<h1 className="truncate text-lg font-bold text-foreground">{activeNav.label}</h1>
+						<p className="truncate text-xs text-muted-foreground">{activeNav.description}</p>
 					</div>
 
 					<div className="flex items-center gap-2">
 						<Button
 							variant="outline"
 							size="icon"
-							className="h-9 w-9"
+							className="h-9 w-9 rounded-full"
 							onClick={toggleTheme}
 							title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
 						>
@@ -333,13 +392,65 @@ function App(): JSX.Element {
 					</div>
 				</header>
 
-				<main className="mx-auto w-full max-w-[1360px] flex-1 p-4 lg:p-6">
+				<main className="mx-auto w-full max-w-[1360px] flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
+					{/* Mobile Page Title Section (<lg) */}
+					<div className="mb-4 lg:hidden">
+						<div className="flex items-center gap-2">
+							<h1 className="text-xl font-extrabold tracking-tight text-foreground">{activeNav.label}</h1>
+							<span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-primary">
+								{user.role}
+							</span>
+						</div>
+						<p className="mt-0.5 text-xs text-muted-foreground">{activeNav.description}</p>
+					</div>
+
 					{view === 'inbox' ? <InboxPage user={user} /> : null}
 					{view === 'unprocessed' && user.role === 'admin' ? <UnprocessedPage /> : null}
 					{view === 'keys' && canUseApiKeys ? <KeysPage /> : null}
 					{view === 'admin' && user.role === 'admin' ? <AdminPage currentUser={user} /> : null}
 				</main>
 			</div>
+
+			{/* Mobile Fixed Bottom Navigation Bar (<lg) */}
+			<nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)] backdrop-blur lg:hidden">
+				<div
+					className="grid h-16"
+					style={{ gridTemplateColumns: `repeat(${bottomTabs.length + 1}, minmax(0, 1fr))` }}
+				>
+					{bottomTabs.map((item) => {
+						const Icon = item.icon;
+						const active = view === item.view && !mobileMenuOpen;
+						return (
+							<button
+								key={item.view}
+								type="button"
+								onClick={() => selectView(item.view)}
+								className={cn(
+									'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+									active ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground',
+								)}
+							>
+								{active ? <span className="absolute top-0 h-0.5 w-10 rounded-full bg-primary" /> : null}
+								<Icon className="h-5 w-5" />
+								<span className="truncate">{item.shortLabel}</span>
+							</button>
+						);
+					})}
+
+					<button
+						type="button"
+						onClick={() => setMobileMenuOpen(true)}
+						className={cn(
+							'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+							mobileMenuOpen ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground',
+						)}
+					>
+						{mobileMenuOpen ? <span className="absolute top-0 h-0.5 w-10 rounded-full bg-primary" /> : null}
+						<Menu className="h-5 w-5" />
+						<span>Menu</span>
+					</button>
+				</div>
+			</nav>
 		</div>
 	);
 }
