@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Moon, ShieldCheck, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { getJson, postJson, type User } from '@/api';
@@ -6,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { loginFormSchema, setupFormSchema, type LoginFormValues } from '@/lib/schemas';
 import type { Theme } from '@/lib/theme';
 
 interface LoginPageProps {
@@ -16,9 +19,6 @@ interface LoginPageProps {
 
 export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JSX.Element {
 	const [setupNeeded, setSetupNeeded] = useState(false);
-	const [username, setUsername] = useState('');
-	const [password, setPassword] = useState('');
-	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	useEffect(() => {
 		getJson<{ needed: boolean }>('/api/auth/setup')
@@ -26,31 +26,25 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 			.catch(() => setSetupNeeded(false));
 	}, []);
 
-	const submit = (): void => {
-		if (!username || !password) {
-			toast.error('Enter a username and password');
-			return;
-		}
-		if (setupNeeded && password.length < 8) {
-			toast.error('Password needs at least 8 characters');
-			return;
-		}
-		setIsSubmitting(true);
+	const {
+		register,
+		handleSubmit,
+		formState: { errors, isSubmitting },
+	} = useForm<LoginFormValues>({
+		resolver: zodResolver(setupNeeded ? setupFormSchema : loginFormSchema),
+		defaultValues: { username: '', password: '' },
+	});
 
-		const flow = setupNeeded
-			? postJson('/api/auth/setup', { username, password }).then(() =>
-					postJson<{ user: User }>('/api/auth/login', { username, password }),
-				)
-			: postJson<{ user: User }>('/api/auth/login', { username, password });
-
-		flow
-			.then((payload) => {
-				onLogin(payload.user);
-			})
-			.catch((error: unknown) => {
-				toast.error(error instanceof Error ? error.message : 'Sign in failed');
-			})
-			.finally(() => setIsSubmitting(false));
+	const onSubmit = async (values: LoginFormValues): Promise<void> => {
+		try {
+			if (setupNeeded) {
+				await postJson('/api/auth/setup', values);
+			}
+			const payload = await postJson<{ user: User }>('/api/auth/login', values);
+			onLogin(payload.user);
+		} catch (error: unknown) {
+			toast.error(error instanceof Error ? error.message : 'Sign in failed');
+		}
 	};
 
 	return (
@@ -60,6 +54,7 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 				<Button
 					variant="outline"
 					size="icon"
+					className="rounded-full"
 					onClick={onToggleTheme}
 					title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
 				>
@@ -82,17 +77,11 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 					</p>
 				</div>
 
-				<div className="space-y-4">
+				<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
 					<div className="space-y-1.5">
 						<Label htmlFor="username">Username</Label>
-						<Input
-							id="username"
-							autoComplete="username"
-							autoFocus
-							value={username}
-							onChange={(event) => setUsername(event.target.value)}
-							onKeyDown={(event) => event.key === 'Enter' && submit()}
-						/>
+						<Input id="username" autoComplete="username" autoFocus {...register('username')} />
+						{errors.username ? <p className="text-xs text-destructive">{errors.username.message}</p> : null}
 					</div>
 					<div className="space-y-1.5">
 						<Label htmlFor="password">Password</Label>
@@ -100,16 +89,17 @@ export function LoginPage({ theme, onToggleTheme, onLogin }: LoginPageProps): JS
 							id="password"
 							type="password"
 							autoComplete={setupNeeded ? 'new-password' : 'current-password'}
-							value={password}
-							onChange={(event) => setPassword(event.target.value)}
-							onKeyDown={(event) => event.key === 'Enter' && submit()}
+							{...register('password')}
 						/>
-						{setupNeeded ? <p className="text-xs text-muted-foreground">At least 8 characters.</p> : null}
+						{errors.password ? <p className="text-xs text-destructive">{errors.password.message}</p> : null}
+						{setupNeeded && !errors.password ? (
+							<p className="text-xs text-muted-foreground">At least 8 characters.</p>
+						) : null}
 					</div>
-					<Button className="w-full" onClick={submit} disabled={isSubmitting}>
+					<Button type="submit" className="w-full" disabled={isSubmitting}>
 						{isSubmitting ? 'Signing in…' : setupNeeded ? 'Create admin and sign in' : 'Sign in'}
 					</Button>
-				</div>
+				</form>
 			</Card>
 		</div>
 	);

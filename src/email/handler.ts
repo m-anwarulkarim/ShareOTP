@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import type { CodeType, Env, MailCategory } from "../types";
+import { getDb, schema } from "../db";
 import { extractMailInfo } from "../services/classify";
 import { decodeMimeHeader, isPromotionalEmail } from "../services/mime";
 import { detectCodeType, extractPreviewText, extractWithRegex } from "../services/regexExtract";
@@ -50,9 +52,11 @@ async function setRawStatus(
 ): Promise<void> {
   if (!rawId) return;
   try {
-    await env.DB.prepare("UPDATE raw_mails SET status = ?, status_detail = ? WHERE id = ?")
-      .bind(status, detail ? detail.slice(0, 2000) : null, rawId)
-      .run();
+    const db = getDb(env.DB);
+    await db
+      .update(schema.rawMails)
+      .set({ status, statusDetail: detail ? detail.slice(0, 2000) : null })
+      .where(eq(schema.rawMails.id, rawId));
   } catch (e) {
     console.error(`Failed to update raw_mails status for id ${rawId}:`, e);
   }
@@ -120,24 +124,23 @@ export async function runExtraction(
       codeType = fallback.codeType;
     }
 
-    const insert = await env.DB.prepare(
-      `INSERT INTO code_mails (from_addr, from_org, to_addr, code, code_type, topic, category, message_preview, message_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-      .bind(
-        input.fromAddr,
-        title,
-        input.toAddr,
+    const db = getDb(env.DB);
+    const [insertedCode] = await db
+      .insert(schema.codeMails)
+      .values({
+        fromAddr: input.fromAddr,
+        fromOrg: title,
+        toAddr: input.toAddr,
         code,
         codeType,
         topic,
         category,
         messagePreview,
-        input.messageId,
-      )
-      .run();
+        messageId: input.messageId,
+      })
+      .returning({ id: schema.codeMails.id });
 
-    if (!insert.success) {
+    if (!insertedCode?.id) {
       return finish({ status: "error", detail: SAVE_FAILED_DETAIL });
     }
 
@@ -148,7 +151,7 @@ export async function runExtraction(
     return finish({
       status: "extracted",
       detail: null,
-      codeMailId: Number(insert.meta.last_row_id),
+      codeMailId: insertedCode.id,
     });
   } catch (e) {
     console.error("Error extracting or saving to database:", e);
@@ -167,19 +170,30 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
   const rawSubject = decodeMimeHeader(message.headers.get("Subject"));
 
   // 边界 2: 进件必写 raw_mails
-  const inserted = await env.DB.prepare(
-    "INSERT INTO raw_mails (from_addr, to_addr, subject, raw, message_id) VALUES (?, ?, ?, ?, ?)",
-  )
-    .bind(message.from, message.to, rawSubject, rawEmail, messageId)
-    .run();
+  const db = getDb(env.DB);
+  let rawId: number | null = null;
+  try {
+    const [inserted] = await db
+      .insert(schema.rawMails)
+      .values({
+        fromAddr: message.from,
+        toAddr: message.to,
+        subject: rawSubject,
+        raw: rawEmail,
+        messageId,
+      })
+      .returning({ id: schema.rawMails.id });
+    rawId = inserted?.id ?? null;
+  } catch (e) {
+    console.error(`Failed to save message from ${message.from} to ${message.to}:`, e);
+  }
 
-  if (!inserted.success) {
+  if (!rawId) {
     message.setReject(`Failed to save message from ${message.from} to ${message.to}`);
     console.log(`Failed to save message from ${message.from} to ${message.to}`);
     return;
   }
 
-  const rawId = Number(inserted.meta.last_row_id) || null;
   await setRawStatus(env, rawId, "pending");
 
   // 边界 1: 推广邮件在 LLM 之前拦截

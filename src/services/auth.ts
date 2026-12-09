@@ -1,5 +1,7 @@
 import { sign, verify } from "hono/jwt";
+import { eq, sql } from "drizzle-orm";
 import type { AuthedUser, Role } from "../types";
+import { getDb, schema } from "../db";
 
 const PBKDF2_ITERATIONS = 100_000;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 天
@@ -92,31 +94,37 @@ export function generateApiKey(): string {
 }
 
 // OAuth 用: token props 里只存 userId, 每次请求回表查, 删号即时失效
-export async function findUserById(db: D1Database, id: number): Promise<AuthedUser | null> {
-  const row = await db
-    .prepare("SELECT id, username, role FROM users WHERE id = ? LIMIT 1")
-    .bind(id)
-    .first<{ id: number; username: string; role: Role }>();
+export async function findUserById(d1: D1Database, id: number): Promise<AuthedUser | null> {
+  const db = getDb(d1);
+  const [row] = await db
+    .select({ id: schema.users.id, username: schema.users.username, role: schema.users.role })
+    .from(schema.users)
+    .where(eq(schema.users.id, id))
+    .limit(1);
   return row ? { id: row.id, username: row.username, role: row.role } : null;
 }
 
-export async function findUserByApiKey(db: D1Database, rawKey: string): Promise<AuthedUser | null> {
+export async function findUserByApiKey(d1: D1Database, rawKey: string): Promise<AuthedUser | null> {
   if (!rawKey.startsWith("aik_")) return null;
   const keyHash = await sha256Hex(rawKey);
-  const row = await db
-    .prepare(
-      `SELECT u.id, u.username, u.role, k.id AS key_id
-       FROM api_keys k JOIN users u ON u.id = k.user_id
-       WHERE k.key_hash = ? LIMIT 1`,
-    )
-    .bind(keyHash)
-    .first<{ id: number; username: string; role: Role; key_id: number }>();
+  const db = getDb(d1);
+  const [row] = await db
+    .select({
+      id: schema.users.id,
+      username: schema.users.username,
+      role: schema.users.role,
+      keyId: schema.apiKeys.id,
+    })
+    .from(schema.apiKeys)
+    .innerJoin(schema.users, eq(schema.users.id, schema.apiKeys.userId))
+    .where(eq(schema.apiKeys.keyHash, keyHash))
+    .limit(1);
   if (!row) return null;
 
   // 更新 last_used_at, 失败不影响主流程
-  db.prepare("UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?")
-    .bind(row.key_id)
-    .run()
+  db.update(schema.apiKeys)
+    .set({ lastUsedAt: sql`CURRENT_TIMESTAMP` })
+    .where(eq(schema.apiKeys.id, row.keyId))
     .catch(() => {});
 
   return { id: row.id, username: row.username, role: row.role };

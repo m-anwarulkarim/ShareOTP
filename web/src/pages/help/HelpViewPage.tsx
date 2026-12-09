@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Clock, Copy, Headphones, Mail, MessageCircle, Pencil, Phone, Save, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Clock, Copy, Headphones, Mail, MessageCircle, Pencil, Phone, Send } from 'lucide-react';
 import { toast } from 'sonner';
-import { getJson, putJson, type HelpSettings, type User } from '@/api';
+import { getJson, type HelpSettings, type User } from '@/api';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const EMPTY_HELP: HelpSettings = {
 	phone: '',
@@ -24,39 +24,19 @@ function whatsappHref(number: string, text: string): string {
 	return `https://wa.me/${digits}${q}`;
 }
 
-export function HelpPage({ user }: { user: User }): JSX.Element {
+export function HelpViewPage({ user }: { user: User }): JSX.Element {
 	const isAdmin = user.role === 'admin';
+	const navigate = useNavigate();
 	const [help, setHelp] = useState<HelpSettings>(EMPTY_HELP);
-	const [form, setForm] = useState<HelpSettings>(EMPTY_HELP);
 	const [isLoading, setIsLoading] = useState(true);
-	const [isEditing, setIsEditing] = useState(false);
-	const [isSaving, setIsSaving] = useState(false);
 
-	const load = (): void => {
+	useEffect(() => {
 		setIsLoading(true);
 		getJson<{ help: HelpSettings }>('/api/content/help')
-			.then((payload) => {
-				setHelp(payload.help);
-				setForm(payload.help);
-			})
+			.then((payload) => setHelp(payload.help))
 			.catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Unable to load help center'))
 			.finally(() => setIsLoading(false));
-	};
-
-	useEffect(load, []);
-
-	const save = (): void => {
-		setIsSaving(true);
-		putJson<{ ok: boolean; help: HelpSettings }>('/api/admin/help', form)
-			.then((payload) => {
-				setHelp(payload.help);
-				setForm(payload.help);
-				setIsEditing(false);
-				toast.success('Help Center settings saved');
-			})
-			.catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Unable to save settings'))
-			.finally(() => setIsSaving(false));
-	};
+	}, []);
 
 	const copy = (value: string, label: string): void => {
 		navigator.clipboard.writeText(value);
@@ -65,125 +45,8 @@ export function HelpPage({ user }: { user: User }): JSX.Element {
 
 	const hasAnyContact = Boolean(help.phone || help.whatsapp || help.messageLink || help.email);
 
-	// Dedicated Edit Help Page
-	if (isAdmin && isEditing) {
-		return (
-			<div className="space-y-6">
-				<Card className="p-5">
-					<div className="flex items-center gap-3">
-						<Button variant="outline" size="sm" className="gap-1.5" onClick={() => setIsEditing(false)}>
-							<ArrowLeft className="h-4 w-4" />
-							Back to Help Center
-						</Button>
-						<div>
-							<h2 className="text-lg font-bold text-foreground">Edit Help Center</h2>
-							<p className="text-xs text-muted-foreground">
-								Update support phone, WhatsApp, direct message link, and support hours.
-							</p>
-						</div>
-					</div>
-				</Card>
-
-				<Card className="p-6">
-					<CardHeader className="p-0 pb-4">
-						<CardTitle>Contact & Support Information</CardTitle>
-						<div className="text-xs text-muted-foreground">
-							Leave any field blank to hide that contact option from customers.
-						</div>
-					</CardHeader>
-
-					<div className="grid gap-4 sm:grid-cols-2">
-						<div className="space-y-1.5">
-							<Label htmlFor="help-phone">Phone Number</Label>
-							<Input
-								id="help-phone"
-								placeholder="+8801XXXXXXXXX"
-								value={form.phone}
-								onChange={(e) => setForm({ ...form, phone: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="help-whatsapp">WhatsApp Number (with country code)</Label>
-							<Input
-								id="help-whatsapp"
-								placeholder="8801XXXXXXXXX"
-								value={form.whatsapp}
-								onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5 sm:col-span-2">
-							<Label htmlFor="help-wa-msg">Default WhatsApp Message</Label>
-							<Input
-								id="help-wa-msg"
-								placeholder="Hello, I need help with my ShareOTP account."
-								value={form.whatsappMessage}
-								onChange={(e) => setForm({ ...form, whatsappMessage: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="help-msg-label">Direct Message Button Label</Label>
-							<Input
-								id="help-msg-label"
-								placeholder="e.g. Messenger / Telegram"
-								value={form.messageLabel}
-								onChange={(e) => setForm({ ...form, messageLabel: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="help-msg-link">Direct Message URL (Messenger / Telegram)</Label>
-							<Input
-								id="help-msg-link"
-								placeholder="https://m.me/yourpage or https://t.me/yourusername"
-								value={form.messageLink}
-								onChange={(e) => setForm({ ...form, messageLink: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="help-email">Support Email</Label>
-							<Input
-								id="help-email"
-								placeholder="support@haqplus.com"
-								value={form.email}
-								onChange={(e) => setForm({ ...form, email: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5">
-							<Label htmlFor="help-hours">Support Hours</Label>
-							<Input
-								id="help-hours"
-								placeholder="10:00 AM - 11:00 PM (Everyday)"
-								value={form.supportHours}
-								onChange={(e) => setForm({ ...form, supportHours: e.target.value })}
-							/>
-						</div>
-						<div className="space-y-1.5 sm:col-span-2">
-							<Label htmlFor="help-note">Support Note / Instructions</Label>
-							<Input
-								id="help-note"
-								placeholder="Contact us anytime if you need help getting your OTP."
-								value={form.note}
-								onChange={(e) => setForm({ ...form, note: e.target.value })}
-							/>
-						</div>
-					</div>
-
-					<div className="mt-5 flex justify-end gap-2">
-						<Button variant="outline" onClick={() => setIsEditing(false)}>
-							Cancel
-						</Button>
-						<Button onClick={save} disabled={isSaving} className="gap-2">
-							<Save className="h-4 w-4" />
-							{isSaving ? 'Saving…' : 'Save Changes'}
-						</Button>
-					</div>
-				</Card>
-			</div>
-		);
-	}
-
 	return (
 		<div className="space-y-6">
-			{/* Top Hero Card */}
 			<Card className="p-6">
 				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div className="flex items-start gap-3.5">
@@ -205,15 +68,7 @@ export function HelpPage({ user }: { user: User }): JSX.Element {
 					</div>
 
 					{isAdmin ? (
-						<Button
-							size="sm"
-							className="gap-1.5"
-							onClick={() => {
-								setForm(help);
-								setIsEditing(true);
-								window.scrollTo({ top: 0 });
-							}}
-						>
+						<Button size="sm" className="gap-1.5" onClick={() => navigate('/help/edit')}>
 							<Pencil className="h-4 w-4" />
 							Edit Help Info
 						</Button>
@@ -221,11 +76,14 @@ export function HelpPage({ user }: { user: User }): JSX.Element {
 				</div>
 			</Card>
 
-			{/* Customer Contact Cards */}
 			{isLoading ? (
 				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					{[1, 2, 3].map((i) => (
-						<Card key={i} className="h-36 animate-pulse p-6" />
+						<Card key={i} className="space-y-3 p-6">
+							<Skeleton className="h-10 w-10 rounded-xl" />
+							<Skeleton className="h-4 w-32" />
+							<Skeleton className="h-9 w-full" />
+						</Card>
 					))}
 				</div>
 			) : !hasAnyContact ? (

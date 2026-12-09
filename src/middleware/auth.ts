@@ -1,6 +1,8 @@
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
+import { eq } from "drizzle-orm";
 import type { AppEnv, OAuthProps } from "../types";
+import { getDb, schema } from "../db";
 import { findUserByApiKey, findUserById, verifySession } from "../services/auth";
 
 export const SESSION_COOKIE = "authinbox_session";
@@ -46,10 +48,13 @@ export const apiKeyAuth = createMiddleware<AppEnv>(async (c, next) => {
   if (!user) return c.json({ error: "Invalid API key" }, 401);
 
   if (user.role !== "admin") {
-    const row = await c.env.DB.prepare("SELECT allow_api_keys FROM users WHERE id = ? LIMIT 1")
-      .bind(user.id)
-      .first<{ allow_api_keys: number }>();
-    if (!row?.allow_api_keys) {
+    const db = getDb(c.env.DB);
+    const [row] = await db
+      .select({ allowApiKeys: schema.users.allowApiKeys })
+      .from(schema.users)
+      .where(eq(schema.users.id, user.id))
+      .limit(1);
+    if (!row?.allowApiKeys) {
       return c.json({ error: "API key access is disabled for this account" }, 403);
     }
   }

@@ -1,5 +1,7 @@
 import { Hono } from "hono";
+import { desc, eq } from "drizzle-orm";
 import type { AppEnv } from "../types";
+import { getDb, schema } from "../db";
 
 export interface HelpSettings {
   phone: string;
@@ -54,18 +56,48 @@ export function parseHelpSettings(raw: string | null | undefined): HelpSettings 
 const content = new Hono<AppEnv>();
 
 content.get("/help", async (c) => {
-  const row = await c.env.DB.prepare("SELECT value FROM site_settings WHERE key = 'help_center' LIMIT 1")
-    .first<{ value: string }>();
+  const db = getDb(c.env.DB);
+  const [row] = await db
+    .select({ value: schema.siteSettings.value })
+    .from(schema.siteSettings)
+    .where(eq(schema.siteSettings.key, "help_center"))
+    .limit(1);
   return c.json({ help: parseHelpSettings(row?.value) });
 });
 
 content.get("/tutorials", async (c) => {
-  const { results } = await c.env.DB.prepare(
-    `SELECT id, title, description, youtube_url AS youtubeUrl, cover_image AS coverImage, created_at AS createdAt
-     FROM tutorials
-     ORDER BY id DESC`,
-  ).all();
-  return c.json({ tutorials: results ?? [] });
+  const db = getDb(c.env.DB);
+  const results = await db
+    .select({
+      id: schema.tutorials.id,
+      title: schema.tutorials.title,
+      description: schema.tutorials.description,
+      youtubeUrl: schema.tutorials.youtubeUrl,
+      coverImage: schema.tutorials.coverImage,
+      createdAt: schema.tutorials.createdAt,
+    })
+    .from(schema.tutorials)
+    .orderBy(desc(schema.tutorials.id));
+  return c.json({ tutorials: results });
+});
+
+content.get("/tutorials/:id{[0-9]+}", async (c) => {
+  const id = Number.parseInt(c.req.param("id"), 10);
+  const db = getDb(c.env.DB);
+  const [row] = await db
+    .select({
+      id: schema.tutorials.id,
+      title: schema.tutorials.title,
+      description: schema.tutorials.description,
+      youtubeUrl: schema.tutorials.youtubeUrl,
+      coverImage: schema.tutorials.coverImage,
+      createdAt: schema.tutorials.createdAt,
+    })
+    .from(schema.tutorials)
+    .where(eq(schema.tutorials.id, id))
+    .limit(1);
+  if (!row) return c.json({ error: "Tutorial not found" }, 404);
+  return c.json({ tutorial: row });
 });
 
 export default content;

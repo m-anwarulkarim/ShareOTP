@@ -1,42 +1,103 @@
 import { Hono } from "hono";
+import { asc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { AppEnv, ContentMode } from "../types";
 import { CONTENT_MODES, MAIL_CATEGORIES } from "../types";
+import { getDb, schema } from "../db";
 import { hashPassword } from "../services/auth";
 import rawMailRoutes from "./rawMails";
-import { parseHelpSettings, type HelpSettings } from "./content";
+import { parseHelpSettings } from "./content";
 
 const admin = new Hono<AppEnv>();
 
-// ---------- 用户管理 ----------
+const safeHttpUrl = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      try {
+        const u = new URL(val);
+        return u.protocol === "http:" || u.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Must be a valid http(s) URL" },
+  );
+
+const createUserSchema = z.object({
+  username: z.string().trim().min(1, "Username is required").max(80),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  role: z.enum(["admin", "user"]).optional().default("user"),
+  allowApiKeys: z.boolean().optional().default(false),
+});
+
+const patchUserSchema = z.object({
+  allowApiKeys: z.boolean(),
+});
+
+const createGrantSchema = z.object({
+  userId: z.number().int().positive(),
+  addressPattern: z.string().trim().min(1, "Address pattern is required"),
+  allowedCategories: z
+    .array(z.enum(MAIL_CATEGORIES))
+    .min(1, "Select at least one category"),
+  allowSensitive: z.boolean().optional().default(false),
+  contentMode: z.enum(CONTENT_MODES).optional().default("otp_and_link"),
+  showBody: z.boolean().optional().default(false),
+});
+
+const helpSchema = z.object({
+  phone: z.string().trim().optional().default(""),
+  whatsapp: z.string().trim().optional().default(""),
+  whatsappMessage: z.string().trim().optional().default(""),
+  messageLink: z.union([z.literal(""), safeHttpUrl]).optional().default(""),
+  messageLabel: z.string().trim().optional().default("Direct Message"),
+  email: z.string().trim().optional().default(""),
+  supportHours: z.string().trim().optional().default(""),
+  note: z.string().trim().optional().default(""),
+});
+
+const tutorialSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(160),
+  description: z.string().trim().max(1000).optional().nullable(),
+  youtubeUrl: safeHttpUrl,
+  coverImage: z.union([z.literal(""), safeHttpUrl]).optional().nullable(),
+});
+
+// ---------- Users ----------
 
 admin.get("/users", async (c) => {
-  const { results } = await c.env.DB.prepare(
-    "SELECT id, username, role, allow_api_keys AS allowApiKeys, created_at AS createdAt FROM users ORDER BY id",
-  ).all();
-  return c.json({ users: results ?? [] });
+  const db = getDb(c.env.DB);
+  const results = await db
+    .select({
+      id: schema.users.id,
+      username: schema.users.username,
+      role: schema.users.role,
+      allowApiKeys: schema.users.allowApiKeys,
+      createdAt: schema.users.createdAt,
+    })
+    .from(schema.users)
+    .orderBy(asc(schema.users.id));
+  return c.json({ users: results });
 });
 
 admin.post("/users", async (c) => {
-  const body = await c.req
-    .json<{ username?: string; password?: string; role?: string; allowApiKeys?: boolean }>()
-    .catch(() => null);
-  if (!body?.username || !body?.password || body.password.length < 8) {
-    return c.json({ error: "username and password (min 8 chars) required" }, 400);
+  const parsed = createUserSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
-  const role = body.role === "admin" ? "admin" : "user";
-  const allowApiKeys = role === "admin" || body.allowApiKeys ? 1 : 0;
+  const { username, password, role, allowApiKeys } = parsed.data;
+  const passwordHash = await hashPassword(password);
+  const allowFlag = role === "admin" || allowApiKeys ? 1 : 0;
 
-  const passwordHash = await hashPassword(body.password);
+  const db = getDb(c.env.DB);
   try {
-    const result = await c.env.DB.prepare(
-      "INSERT INTO users (username, password_hash, role, allow_api_keys) VALUES (?, ?, ?, ?)",
-    )
-      .bind(body.username, passwordHash, role, allowApiKeys)
-      .run();
-    return c.json(
-      { id: result.meta.last_row_id, username: body.username, role, allowApiKeys },
-      201,
-    );
+    const [inserted] = await db
+      .insert(schema.users)
+      .values({ username, passwordHash, role, allowApiKeys: allowFlag })
+      .returning({ id: schema.users.id });
+    return c.json({ id: inserted?.id, username, role, allowApiKeys: allowFlag }, 201);
   } catch {
     return c.json({ error: "Username already exists" }, 409);
   }
@@ -44,14 +105,16 @@ admin.post("/users", async (c) => {
 
 admin.patch("/users/:id{[0-9]+}", async (c) => {
   const targetId = Number.parseInt(c.req.param("id"), 10);
-  const body = await c.req.json<{ allowApiKeys?: boolean }>().catch(() => null);
-  if (typeof body?.allowApiKeys !== "boolean") {
-    return c.json({ error: "allowApiKeys (boolean) required" }, 400);
+  const parsed = patchUserSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
-  await c.env.DB.prepare("UPDATE users SET allow_api_keys = ? WHERE id = ?")
-    .bind(body.allowApiKeys ? 1 : 0, targetId)
-    .run();
-  return c.json({ ok: true, allowApiKeys: body.allowApiKeys });
+  const db = getDb(c.env.DB);
+  await db
+    .update(schema.users)
+    .set({ allowApiKeys: parsed.data.allowApiKeys ? 1 : 0 })
+    .where(eq(schema.users.id, targetId));
+  return c.json({ ok: true, allowApiKeys: parsed.data.allowApiKeys });
 });
 
 admin.delete("/users/:id{[0-9]+}", async (c) => {
@@ -59,212 +122,145 @@ admin.delete("/users/:id{[0-9]+}", async (c) => {
   if (targetId === c.get("user").id) {
     return c.json({ error: "Cannot delete yourself" }, 400);
   }
-  await c.env.DB.prepare("DELETE FROM users WHERE id = ?").bind(targetId).run();
+  const db = getDb(c.env.DB);
+  await db.delete(schema.users).where(eq(schema.users.id, targetId));
   return c.json({ ok: true });
 });
 
-// ---------- Grants 管理 ----------
+// ---------- Grants ----------
 
 admin.get("/grants", async (c) => {
   const userId = c.req.query("user_id");
-  const stmt = userId
-    ? c.env.DB.prepare(
-        `SELECT g.id, g.user_id AS userId, u.username, g.address_pattern AS addressPattern,
-                g.allowed_categories AS allowedCategories, g.allow_sensitive AS allowSensitive,
-                g.content_mode AS contentMode, g.show_body AS showBody,
-                g.created_at AS createdAt
-         FROM grants g JOIN users u ON u.id = g.user_id
-         WHERE g.user_id = ? ORDER BY g.id`,
-      ).bind(Number.parseInt(userId, 10))
-    : c.env.DB.prepare(
-        `SELECT g.id, g.user_id AS userId, u.username, g.address_pattern AS addressPattern,
-                g.allowed_categories AS allowedCategories, g.allow_sensitive AS allowSensitive,
-                g.content_mode AS contentMode, g.show_body AS showBody,
-                g.created_at AS createdAt
-         FROM grants g JOIN users u ON u.id = g.user_id ORDER BY g.id`,
-      );
-  const { results } = await stmt.all();
-  return c.json({ grants: results ?? [] });
+  const db = getDb(c.env.DB);
+  const baseQuery = db
+    .select({
+      id: schema.grants.id,
+      userId: schema.grants.userId,
+      username: schema.users.username,
+      addressPattern: schema.grants.addressPattern,
+      allowedCategories: schema.grants.allowedCategories,
+      allowSensitive: schema.grants.allowSensitive,
+      contentMode: schema.grants.contentMode,
+      showBody: schema.grants.showBody,
+      createdAt: schema.grants.createdAt,
+    })
+    .from(schema.grants)
+    .innerJoin(schema.users, eq(schema.users.id, schema.grants.userId));
+
+  const results = userId
+    ? await baseQuery
+        .where(eq(schema.grants.userId, Number.parseInt(userId, 10)))
+        .orderBy(asc(schema.grants.id))
+    : await baseQuery.orderBy(asc(schema.grants.id));
+
+  return c.json({ grants: results });
 });
 
 admin.post("/grants", async (c) => {
-  const body = await c.req
-    .json<{
-      userId?: number;
-      addressPattern?: string;
-      allowedCategories?: string[];
-      allowSensitive?: boolean;
-      contentMode?: string;
-      showBody?: boolean;
-    }>()
-    .catch(() => null);
-
-  if (!body?.userId || !body?.addressPattern || !Array.isArray(body.allowedCategories)) {
-    return c.json({ error: "userId, addressPattern, allowedCategories required" }, 400);
+  const parsed = createGrantSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
+  const { userId, addressPattern, allowedCategories, allowSensitive, contentMode, showBody } =
+    parsed.data;
 
-  // 分类白名单校验, 不接受未知分类
-  const invalid = body.allowedCategories.filter(
-    (cat) => !(MAIL_CATEGORIES as readonly string[]).includes(cat),
-  );
-  if (invalid.length > 0) {
-    return c.json({ error: `Unknown categories: ${invalid.join(", ")}` }, 400);
-  }
+  const db = getDb(c.env.DB);
+  const [inserted] = await db
+    .insert(schema.grants)
+    .values({
+      userId,
+      addressPattern,
+      allowedCategories: JSON.stringify(allowedCategories),
+      allowSensitive: allowSensitive ? 1 : 0,
+      contentMode: contentMode as ContentMode,
+      showBody: showBody ? 1 : 0,
+    })
+    .returning({ id: schema.grants.id });
 
-  const contentMode: ContentMode =
-    body.contentMode && (CONTENT_MODES as readonly string[]).includes(body.contentMode)
-      ? (body.contentMode as ContentMode)
-      : "otp_and_link";
-
-  const result = await c.env.DB.prepare(
-    `INSERT INTO grants (user_id, address_pattern, allowed_categories, allow_sensitive, content_mode, show_body)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      body.userId,
-      body.addressPattern,
-      JSON.stringify(body.allowedCategories),
-      body.allowSensitive ? 1 : 0,
-      contentMode,
-      body.showBody ? 1 : 0,
-    )
-    .run();
-
-  return c.json({ id: result.meta.last_row_id }, 201);
+  return c.json({ id: inserted?.id }, 201);
 });
 
 admin.delete("/grants/:id{[0-9]+}", async (c) => {
-  await c.env.DB.prepare("DELETE FROM grants WHERE id = ?")
-    .bind(Number.parseInt(c.req.param("id"), 10))
-    .run();
+  const db = getDb(c.env.DB);
+  await db.delete(schema.grants).where(eq(schema.grants.id, Number.parseInt(c.req.param("id"), 10)));
   return c.json({ ok: true });
 });
 
-// ---------- Help Center & Tutorials (Admin only) ----------
-
-function isSafeHttpUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
+// ---------- Help Center & Tutorials ----------
 
 admin.put("/help", async (c) => {
-  const body = await c.req.json<Partial<HelpSettings>>().catch(() => null);
-  if (!body) {
-    return c.json({ error: "Invalid JSON body" }, 400);
-  }
-  const messageLink = (body.messageLink ?? "").trim();
-  if (messageLink && !isSafeHttpUrl(messageLink)) {
-    return c.json({ error: "Direct message link must start with http:// or https://" }, 400);
+  const parsed = helpSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
 
-  const next = parseHelpSettings(
-    JSON.stringify({
-      phone: (body.phone ?? "").trim(),
-      whatsapp: (body.whatsapp ?? "").trim(),
-      whatsappMessage: (body.whatsappMessage ?? "").trim(),
-      messageLink,
-      messageLabel: (body.messageLabel ?? "").trim() || "Direct Message",
-      email: (body.email ?? "").trim(),
-      supportHours: (body.supportHours ?? "").trim(),
-      note: (body.note ?? "").trim(),
-    }),
-  );
-
-  await c.env.DB.prepare(
-    `INSERT INTO site_settings (key, value, updated_at)
-     VALUES ('help_center', ?, CURRENT_TIMESTAMP)
-     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`,
-  )
-    .bind(JSON.stringify(next))
-    .run();
+  const next = parseHelpSettings(JSON.stringify(parsed.data));
+  const db = getDb(c.env.DB);
+  await db
+    .insert(schema.siteSettings)
+    .values({
+      key: "help_center",
+      value: JSON.stringify(next),
+    })
+    .onConflictDoUpdate({
+      target: schema.siteSettings.key,
+      set: {
+        value: JSON.stringify(next),
+        updatedAt: sql`CURRENT_TIMESTAMP`,
+      },
+    });
 
   return c.json({ ok: true, help: next });
 });
 
 admin.post("/tutorials", async (c) => {
-  const body = await c.req
-    .json<{
-      title?: string;
-      description?: string;
-      youtubeUrl?: string;
-      coverImage?: string;
-    }>()
-    .catch(() => null);
-
-  const title = body?.title?.trim() ?? "";
-  const youtubeUrl = body?.youtubeUrl?.trim() ?? "";
-  const coverImage = body?.coverImage?.trim() || null;
-  const description = body?.description?.trim() || null;
-
-  if (!title || !youtubeUrl) {
-    return c.json({ error: "title and youtubeUrl are required" }, 400);
-  }
-  if (!isSafeHttpUrl(youtubeUrl)) {
-    return c.json({ error: "youtubeUrl must be a valid http(s) URL" }, 400);
-  }
-  if (coverImage && !isSafeHttpUrl(coverImage)) {
-    return c.json({ error: "coverImage must be a valid http(s) URL" }, 400);
+  const parsed = tutorialSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
 
-  const result = await c.env.DB.prepare(
-    `INSERT INTO tutorials (title, description, youtube_url, cover_image)
-     VALUES (?, ?, ?, ?)`,
-  )
-    .bind(title, description, youtubeUrl, coverImage)
-    .run();
+  const db = getDb(c.env.DB);
+  const [inserted] = await db
+    .insert(schema.tutorials)
+    .values({
+      title: parsed.data.title,
+      description: parsed.data.description || null,
+      youtubeUrl: parsed.data.youtubeUrl,
+      coverImage: parsed.data.coverImage || null,
+    })
+    .returning({ id: schema.tutorials.id });
 
-  return c.json({ id: result.meta.last_row_id }, 201);
+  return c.json({ id: inserted?.id }, 201);
 });
 
 admin.put("/tutorials/:id{[0-9]+}", async (c) => {
   const id = Number.parseInt(c.req.param("id"), 10);
-  const body = await c.req
-    .json<{
-      title?: string;
-      description?: string;
-      youtubeUrl?: string;
-      coverImage?: string;
-    }>()
-    .catch(() => null);
-
-  const title = body?.title?.trim() ?? "";
-  const youtubeUrl = body?.youtubeUrl?.trim() ?? "";
-  const coverImage = body?.coverImage?.trim() || null;
-  const description = body?.description?.trim() || null;
-
-  if (!title || !youtubeUrl) {
-    return c.json({ error: "title and youtubeUrl are required" }, 400);
-  }
-  if (!isSafeHttpUrl(youtubeUrl)) {
-    return c.json({ error: "youtubeUrl must be a valid http(s) URL" }, 400);
-  }
-  if (coverImage && !isSafeHttpUrl(coverImage)) {
-    return c.json({ error: "coverImage must be a valid http(s) URL" }, 400);
+  const parsed = tutorialSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
 
-  await c.env.DB.prepare(
-    `UPDATE tutorials
-     SET title = ?, description = ?, youtube_url = ?, cover_image = ?
-     WHERE id = ?`,
-  )
-    .bind(title, description, youtubeUrl, coverImage, id)
-    .run();
+  const db = getDb(c.env.DB);
+  await db
+    .update(schema.tutorials)
+    .set({
+      title: parsed.data.title,
+      description: parsed.data.description || null,
+      youtubeUrl: parsed.data.youtubeUrl,
+      coverImage: parsed.data.coverImage || null,
+    })
+    .where(eq(schema.tutorials.id, id));
 
   return c.json({ ok: true });
 });
 
 admin.delete("/tutorials/:id{[0-9]+}", async (c) => {
-  await c.env.DB.prepare("DELETE FROM tutorials WHERE id = ?")
-    .bind(Number.parseInt(c.req.param("id"), 10))
-    .run();
+  const db = getDb(c.env.DB);
+  await db.delete(schema.tutorials).where(eq(schema.tutorials.id, Number.parseInt(c.req.param("id"), 10)));
   return c.json({ ok: true });
 });
 
-// ---------- 原始邮件 (含被过滤 / LLM 失败的) ----------
+// ---------- Raw Mails ----------
 
 admin.route("/raw-mails", rawMailRoutes);
 

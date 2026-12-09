@@ -1,18 +1,26 @@
 import { Hono } from "hono";
+import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 import type { AppEnv } from "../types";
+import { getDb, schema } from "../db";
 import { generateApiKey, sha256Hex } from "../services/auth";
 
-// 每个登录用户可以给自己签发 API key, 供 MCP 客户端使用。
-// key 继承该用户的角色和 grants, 所以 user 的 key 永远看不到 admin 数据。
 const keys = new Hono<AppEnv>();
+
+const createKeySchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+});
 
 keys.use("*", async (c, next) => {
   const user = c.get("user");
   if (user.role !== "admin") {
-    const row = await c.env.DB.prepare("SELECT allow_api_keys FROM users WHERE id = ? LIMIT 1")
-      .bind(user.id)
-      .first<{ allow_api_keys: number }>();
-    if (!row?.allow_api_keys) {
+    const db = getDb(c.env.DB);
+    const [row] = await db
+      .select({ allowApiKeys: schema.users.allowApiKeys })
+      .from(schema.users)
+      .where(eq(schema.users.id, user.id))
+      .limit(1);
+    if (!row?.allowApiKeys) {
       return c.json({ error: "API keys are disabled for your account" }, 403);
     }
   }
@@ -20,34 +28,49 @@ keys.use("*", async (c, next) => {
 });
 
 keys.get("/", async (c) => {
-  const { results } = await c.env.DB.prepare(
-    `SELECT id, name, created_at AS createdAt, last_used_at AS lastUsedAt
-     FROM api_keys WHERE user_id = ? ORDER BY id DESC`,
-  )
-    .bind(c.get("user").id)
-    .all();
-  return c.json({ keys: results ?? [] });
+  const db = getDb(c.env.DB);
+  const results = await db
+    .select({
+      id: schema.apiKeys.id,
+      name: schema.apiKeys.name,
+      createdAt: schema.apiKeys.createdAt,
+      lastUsedAt: schema.apiKeys.lastUsedAt,
+    })
+    .from(schema.apiKeys)
+    .where(eq(schema.apiKeys.userId, c.get("user").id))
+    .orderBy(desc(schema.apiKeys.id));
+  return c.json({ keys: results });
 });
 
 keys.post("/", async (c) => {
-  const body = await c.req.json<{ name?: string }>().catch(() => ({ name: undefined }));
+  const parsed = createKeySchema.safeParse(await c.req.json().catch(() => ({})));
+  const name = parsed.success && parsed.data.name ? parsed.data.name : "default";
   const rawKey = generateApiKey();
   const keyHash = await sha256Hex(rawKey);
 
-  const result = await c.env.DB.prepare(
-    "INSERT INTO api_keys (user_id, key_hash, name) VALUES (?, ?, ?)",
-  )
-    .bind(c.get("user").id, keyHash, body?.name ?? "default")
-    .run();
+  const db = getDb(c.env.DB);
+  const [inserted] = await db
+    .insert(schema.apiKeys)
+    .values({
+      userId: c.get("user").id,
+      keyHash,
+      name,
+    })
+    .returning({ id: schema.apiKeys.id });
 
-  // 明文只返回这一次
-  return c.json({ id: result.meta.last_row_id, key: rawKey }, 201);
+  return c.json({ id: inserted?.id, key: rawKey }, 201);
 });
 
 keys.delete("/:id{[0-9]+}", async (c) => {
-  await c.env.DB.prepare("DELETE FROM api_keys WHERE id = ? AND user_id = ?")
-    .bind(Number.parseInt(c.req.param("id"), 10), c.get("user").id)
-    .run();
+  const db = getDb(c.env.DB);
+  await db
+    .delete(schema.apiKeys)
+    .where(
+      and(
+        eq(schema.apiKeys.id, Number.parseInt(c.req.param("id"), 10)),
+        eq(schema.apiKeys.userId, c.get("user").id),
+      ),
+    );
   return c.json({ ok: true });
 });
 

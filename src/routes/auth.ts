@@ -1,60 +1,78 @@
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
+import { count, eq } from "drizzle-orm";
+import { z } from "zod";
 import type { AppEnv } from "../types";
+import { getDb, schema } from "../db";
 import { hashPassword, signSession, verifyPassword } from "../services/auth";
 import { SESSION_COOKIE, sessionAuth } from "../middleware/auth";
 
 const auth = new Hono<AppEnv>();
 
-// 前端登录页用: 是否还没有任何用户 (需要走首次建号流程)
-auth.get("/setup", async (c) => {
-  const count = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
-  return c.json({ needed: (count?.n ?? 0) === 0 });
+const setupSchema = z.object({
+  username: z.string().trim().min(1, "Username is required"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
-// 首次部署引导: users 表为空时允许创建第一个 admin, 之后此端点永久关闭。
-// 替代旧版在 wrangler.toml 里写明文账号密码的方式。
+const loginSchema = z.object({
+  username: z.string().trim().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+auth.get("/setup", async (c) => {
+  const db = getDb(c.env.DB);
+  const [row] = await db.select({ n: count() }).from(schema.users);
+  return c.json({ needed: (row?.n ?? 0) === 0 });
+});
+
 auth.post("/setup", async (c) => {
-  const count = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
-  if ((count?.n ?? 0) > 0) {
+  const db = getDb(c.env.DB);
+  const [existing] = await db.select({ n: count() }).from(schema.users);
+  if ((existing?.n ?? 0) > 0) {
     return c.json({ error: "Setup already completed" }, 403);
   }
 
-  const body = await c.req.json<{ username?: string; password?: string }>().catch(() => null);
-  if (!body?.username || !body?.password || body.password.length < 8) {
-    return c.json({ error: "username and password (min 8 chars) required" }, 400);
+  const parsed = setupSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
 
-  const passwordHash = await hashPassword(body.password);
-  await c.env.DB.prepare("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')")
-    .bind(body.username, passwordHash)
-    .run();
+  const passwordHash = await hashPassword(parsed.data.password);
+  await db.insert(schema.users).values({
+    username: parsed.data.username,
+    passwordHash,
+    role: "admin",
+    allowApiKeys: 1,
+  });
 
   return c.json({ ok: true });
 });
 
 auth.post("/login", async (c) => {
-  const body = await c.req.json<{ username?: string; password?: string }>().catch(() => null);
-  if (!body?.username || !body?.password) {
-    return c.json({ error: "username and password required" }, 400);
+  const parsed = loginSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
   }
 
-  const row = await c.env.DB.prepare(
-    "SELECT id, username, password_hash, role, allow_api_keys FROM users WHERE username = ? LIMIT 1",
-  )
-    .bind(body.username)
-    .first<{
-      id: number;
-      username: string;
-      password_hash: string;
-      role: "admin" | "user";
-      allow_api_keys: number;
-    }>();
+  const db = getDb(c.env.DB);
+  const [row] = await db
+    .select({
+      id: schema.users.id,
+      username: schema.users.username,
+      passwordHash: schema.users.passwordHash,
+      role: schema.users.role,
+      allowApiKeys: schema.users.allowApiKeys,
+    })
+    .from(schema.users)
+    .where(eq(schema.users.username, parsed.data.username))
+    .limit(1);
 
-  // 用户不存在也走一次哈希, 避免时间侧信道暴露用户名是否存在
   const ok = row
-    ? await verifyPassword(body.password, row.password_hash)
-    : await verifyPassword(body.password, "pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").then(() => false);
+    ? await verifyPassword(parsed.data.password, row.passwordHash)
+    : await verifyPassword(
+        parsed.data.password,
+        "pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      ).then(() => false);
 
   if (!row || !ok) {
     return c.json({ error: "Invalid credentials" }, 401);
@@ -74,7 +92,7 @@ auth.post("/login", async (c) => {
   return c.json({
     user: {
       ...user,
-      allowApiKeys: row.role === "admin" || Boolean(row.allow_api_keys),
+      allowApiKeys: row.role === "admin" || Boolean(row.allowApiKeys),
     },
   });
 });
@@ -86,13 +104,17 @@ auth.post("/logout", (c) => {
 
 auth.get("/me", sessionAuth, async (c) => {
   const user = c.get("user");
-  const row = await c.env.DB.prepare("SELECT allow_api_keys FROM users WHERE id = ? LIMIT 1")
-    .bind(user.id)
-    .first<{ allow_api_keys: number }>();
+  const db = getDb(c.env.DB);
+  const [row] = await db
+    .select({ allowApiKeys: schema.users.allowApiKeys })
+    .from(schema.users)
+    .where(eq(schema.users.id, user.id))
+    .limit(1);
+
   return c.json({
     user: {
       ...user,
-      allowApiKeys: user.role === "admin" || Boolean(row?.allow_api_keys),
+      allowApiKeys: user.role === "admin" || Boolean(row?.allowApiKeys),
     },
   });
 });
