@@ -290,44 +290,46 @@ export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayou
 			{/* Main Content Area */}
 			<div className="flex min-w-0 flex-1 flex-col">
 				{/* Mobile Top Header (<lg) */}
-				<header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/80 bg-card/95 px-4 backdrop-blur lg:hidden">
+				<header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 border-b border-border/80 bg-card/95 px-3 backdrop-blur sm:px-4 lg:hidden">
 					<button
 						type="button"
 						onClick={() => navigate('/admin')}
-						className="flex flex-col items-center justify-center rounded-lg px-1 py-0.5 text-foreground"
+						className="flex shrink-0 items-center gap-2 rounded-lg py-0.5 text-left"
 						title="Admin Overview"
 					>
-						<ShieldCheck className="h-5 w-5 text-primary" />
-						<span className="text-[9px] font-bold uppercase tracking-wider text-primary">Admin</span>
+						<div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+							<ShieldCheck className="h-4 w-4" />
+						</div>
+						<span className="text-sm font-extrabold tracking-tight text-foreground">Admin</span>
 					</button>
 
-					<div className="flex items-center gap-2">
+					<div className="flex shrink-0 items-center gap-1.5">
 						<button
 							type="button"
 							onClick={() => navigate('/admin/grants')}
 							title="Access Grants"
-							className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"
+							className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"
 						>
-							<ShieldPlus className="h-4 w-4" />
+							<ShieldPlus className="h-3.5 w-3.5" />
 						</button>
 						<button
 							type="button"
 							onClick={() => navigate('/admin/tutorials')}
 							title="Tutorials"
-							className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
+							className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
 						>
-							<PlayCircle className="h-4 w-4" />
+							<PlayCircle className="h-3.5 w-3.5" />
 						</button>
 						<button
 							type="button"
 							onClick={onToggleTheme}
 							title="Toggle theme"
-							className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
+							className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent"
 						>
-							{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+							{theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
 						</button>
 						<button type="button" onClick={() => setMobileMenuOpen(true)} title={user.username} className="rounded-full">
-							<Avatar className="h-9 w-9 border-2 border-primary/30">
+							<Avatar className="h-8 w-8 border-2 border-primary/30">
 								<AvatarFallback className="bg-secondary text-xs font-bold text-primary">{userInitial}</AvatarFallback>
 							</Avatar>
 						</button>
@@ -371,7 +373,7 @@ export function AdminLayout({ user, theme, onToggleTheme, onLogout }: AdminLayou
 					</div>
 				</header>
 
-				<main className="mx-auto w-full max-w-[1360px] flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
+				<main className="mx-auto w-full max-w-[1360px] flex-1 px-3 py-4 pb-24 sm:px-4 lg:p-6 lg:pb-6">
 					<div className="mb-4 lg:hidden">
 						<div className="flex items-center gap-2">
 							<h1 className="text-xl font-extrabold tracking-tight text-foreground">{activeNav.label}</h1>

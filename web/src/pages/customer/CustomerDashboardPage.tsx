@@ -61,21 +61,21 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 	const latestParsed = parseCodeAndLink(latest?.code ?? null);
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4 sm:space-y-6">
 			{/* Welcome + Auto-refresh Bar */}
-			<Card className="p-6">
-				<div className="flex flex-wrap items-center justify-between gap-4">
-					<div>
-						<h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+			<Card className="p-4 sm:p-6">
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+					<div className="min-w-0">
+						<h1 className="break-words text-lg font-extrabold tracking-tight text-foreground sm:text-2xl">
 							Welcome back, {user.username}
 						</h1>
-						<p className="mt-1 text-sm text-muted-foreground">
+						<p className="mt-1 text-xs text-muted-foreground sm:text-sm">
 							Your latest verification codes and login links appear here automatically.
 						</p>
 					</div>
 
-					<div className="flex flex-wrap items-center gap-3">
-						<label className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-muted/40 px-3.5 py-1.5 text-xs font-medium text-foreground">
+					<div className="flex flex-wrap items-center gap-2 sm:gap-3">
+						<label className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground">
 							<Switch checked={autoRefresh} onCheckedChange={setAutoRefresh} />
 							<span>Auto-refresh (10s)</span>
 						</label>
@@ -90,52 +90,57 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 
 			{/* Latest OTP / Verification Link Highlight Card */}
 			{isLoading ? (
-				<Card className="space-y-4 p-6">
+				<Card className="space-y-4 p-4 sm:p-6">
 					<Skeleton className="h-5 w-44" />
 					<Skeleton className="h-16 w-full rounded-xl" />
 				</Card>
 			) : latest ? (
-				<Card className="border-primary/25 p-6 shadow-sm">
-					<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-						<div className="flex items-center gap-3">
-							<div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+				<Card className="overflow-hidden border-primary/25 p-4 shadow-sm sm:p-6">
+					<div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<div className="flex min-w-0 items-center gap-3">
+							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
 								<MailCheck className="h-5 w-5" />
 							</div>
-							<div>
+							<div className="min-w-0">
 								<div className="flex flex-wrap items-center gap-2">
-									<span className="text-base font-bold text-foreground">
+									<span className="truncate text-base font-bold text-foreground">
 										{latest.fromOrg || latest.fromAddr || 'Latest Mail'}
 									</span>
 									<CategoryBadge category={latest.category} />
 								</div>
-								<div className="mt-0.5 text-xs text-muted-foreground">
+								<div className="mt-0.5 break-all text-xs text-muted-foreground">
 									To: <span className="font-mono">{latest.toAddr || '-'}</span> · {formatDate(latest.createdAt)}
 								</div>
 							</div>
 						</div>
 
-						<Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/dashboard/inbox')}>
+						<Button
+							variant="ghost"
+							size="sm"
+							className="w-fit gap-1.5 px-2 text-xs sm:px-3"
+							onClick={() => navigate('/dashboard/inbox')}
+						>
 							Open Full Inbox ({total})
 							<ArrowRight className="h-3.5 w-3.5" />
 						</Button>
 					</div>
 
-					<div className="space-y-3 rounded-xl border border-border/80 bg-muted/40 p-4">
+					<div className="space-y-3 rounded-xl border border-border/80 bg-muted/40 p-3 sm:p-4">
 						{latest.subject ? (
-							<div className="text-xs font-medium text-muted-foreground">{latest.subject}</div>
+							<div className="break-words text-xs font-medium text-muted-foreground">{latest.subject}</div>
 						) : null}
 
 						{latestParsed.code ? (
-							<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-card px-4 py-3">
-								<div>
+							<div className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+								<div className="min-w-0">
 									<div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 										Verification Code
 									</div>
-									<div className="mt-0.5 font-mono text-2xl font-extrabold tracking-[0.2em] text-primary sm:text-3xl">
+									<div className="mt-0.5 break-all font-mono text-2xl font-extrabold tracking-[0.14em] text-primary sm:text-3xl sm:tracking-[0.2em]">
 										{latestParsed.code}
 									</div>
 								</div>
-								<Button className="gap-1.5 rounded-xl" onClick={() => copyText(latestParsed.code!, 'Code')}>
+								<Button className="w-full gap-1.5 rounded-xl sm:w-auto" onClick={() => copyText(latestParsed.code!, 'Code')}>
 									<Copy className="h-4 w-4" />
 									Copy Code
 								</Button>
@@ -143,24 +148,24 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 						) : null}
 
 						{latestParsed.link ? (
-							<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
+							<div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
 								<div className="min-w-0 flex-1">
 									<div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
 										Verification Link
 									</div>
 									<div className="truncate font-mono text-xs text-foreground">{latestParsed.link}</div>
 								</div>
-								<div className="flex items-center gap-2">
+								<div className="flex flex-wrap items-center gap-2">
 									<Button
 										variant="outline"
 										size="sm"
-										className="gap-1.5"
+										className="flex-1 gap-1.5 sm:flex-initial"
 										onClick={() => copyText(latestParsed.link!, 'Link')}
 									>
 										<Copy className="h-3.5 w-3.5" />
 										Copy
 									</Button>
-									<Button asChild size="sm" className="gap-1.5">
+									<Button asChild size="sm" className="flex-1 gap-1.5 sm:flex-initial">
 										<a href={latestParsed.link} target="_blank" rel="noopener noreferrer">
 											<ExternalLink className="h-3.5 w-3.5" />
 											Open Link
@@ -171,7 +176,7 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 						) : null}
 
 						{latest.messagePreview ? (
-							<pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-xl border border-border bg-card p-3 font-sans text-xs leading-5 text-foreground">
+							<pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-3 font-sans text-xs leading-5 text-foreground">
 								{latest.messagePreview}
 							</pre>
 						) : null}
@@ -188,9 +193,9 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 			)}
 
 			{/* Recent Feed + Helpful Shortcuts */}
-			<div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
-				<Card className="p-6">
-					<div className="mb-4 flex items-center justify-between">
+			<div className="grid gap-4 sm:gap-6 lg:grid-cols-[1.4fr_0.8fr] [&>*]:min-w-0">
+				<Card className="min-w-0 overflow-hidden p-4 sm:p-6">
+					<div className="mb-4 flex items-center justify-between gap-2">
 						<h2 className="text-base font-bold text-foreground">Recent Activity</h2>
 						<Button variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => navigate('/dashboard/inbox')}>
 							View all
@@ -205,9 +210,12 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 							{items.map((item) => {
 								const parsed = parseCodeAndLink(item.code);
 								return (
-									<div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-										<div className="min-w-0">
-											<div className="flex items-center gap-2">
+									<div
+										key={item.id}
+										className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+									>
+										<div className="min-w-0 flex-1">
+											<div className="flex flex-wrap items-center gap-2">
 												<span className="truncate text-sm font-semibold text-foreground">
 													{item.fromOrg || item.fromAddr || '-'}
 												</span>
@@ -218,7 +226,7 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 											</div>
 										</div>
 
-										<div className="flex items-center gap-2">
+										<div className="flex shrink-0 flex-wrap items-center gap-2">
 											{parsed.code ? (
 												<Button
 													size="sm"
@@ -246,8 +254,8 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 					)}
 				</Card>
 
-				<div className="space-y-4">
-					<Card className="p-5">
+				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
+					<Card className="p-4 sm:p-5">
 						<div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
 							<PlayCircle className="h-5 w-5" />
 						</div>
@@ -261,7 +269,7 @@ export function CustomerDashboardPage({ user }: { user: User }): JSX.Element {
 						</Button>
 					</Card>
 
-					<Card className="p-5">
+					<Card className="p-4 sm:p-5">
 						<div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
 							<Headphones className="h-5 w-5" />
 						</div>

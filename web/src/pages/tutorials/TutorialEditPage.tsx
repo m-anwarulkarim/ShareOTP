@@ -102,7 +102,7 @@ export function TutorialEditPage(): JSX.Element {
 					<Skeleton className="h-24 w-full" />
 				</Card>
 			) : (
-				<div className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
+				<div className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr] [&>*]:min-w-0">
 					<Card className="p-6">
 						<CardHeader className="p-0 pb-4">
 							<CardTitle>Tutorial Details</CardTitle>

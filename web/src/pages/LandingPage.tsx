@@ -181,7 +181,7 @@ export function LandingPage({ user, theme, onToggleTheme }: LandingPageProps): J
 					</div>
 
 					{/* Preview Card Mockup */}
-					<Card className="relative overflow-hidden rounded-2xl border-border/80 p-6 shadow-lg">
+					<Card className="relative min-w-0 overflow-hidden rounded-2xl border-border/80 p-4 shadow-lg sm:p-6">
 						<div className="mb-4 flex items-center justify-between">
 							<div className="flex items-center gap-2.5">
 								<div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
