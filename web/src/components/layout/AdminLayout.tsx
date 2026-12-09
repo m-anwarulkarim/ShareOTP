@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-	ExternalLink,
+	Eye,
 	Headphones,
 	Inbox,
 	KeyRound,
@@ -213,38 +213,13 @@ export function AdminLayout(): JSX.Element {
 			<Separator />
 
 			{/* Sidebar Footer */}
-			<div className="space-y-2.5 p-3">
-				{!collapsed ? (
-					<>
-						<Link
-							to="/"
-							className="flex items-center justify-between rounded-xl border border-border/80 bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-						>
-							<span>View Landing Page</span>
-							<ExternalLink className="h-3.5 w-3.5" />
-						</Link>
-						<div className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-muted/50 px-3 py-2">
-							<Avatar className="h-8 w-8 border border-primary/30">
-								<AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{userInitial}</AvatarFallback>
-							</Avatar>
-							<div className="min-w-0">
-								<div className="truncate text-xs font-semibold text-foreground">{user.username}</div>
-								<div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">admin</div>
-							</div>
-						</div>
-					</>
-				) : null}
-
+			<div className="p-3">
 				<div className={cn('grid gap-2', collapsed ? 'grid-cols-1' : 'grid-cols-2')}>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={toggleTheme}
-						title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-						className="h-9 gap-1.5 rounded-xl text-xs"
-					>
-						{theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-						{!collapsed ? <span>{theme === 'dark' ? 'Light' : 'Dark'}</span> : null}
+					<Button asChild variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl text-xs">
+						<Link to="/" onClick={() => setMobileMenuOpen(false)} title="View website">
+							<Eye className="h-3.5 w-3.5" />
+							{!collapsed ? <span>View</span> : null}
+						</Link>
 					</Button>
 					<Button
 						variant="ghost"
